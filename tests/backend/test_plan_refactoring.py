@@ -83,3 +83,19 @@ def test_sensitive_base_plan_excludes_harsh_product_even_if_it_is_cheaper(active
     result = matching.build_plan(profile, [harsh, gentle], {"harsh": [harsh_price], "gentle": [gentle_price]})
     assert result["spent"] == 200
     assert [items[0]["product"]["id"] for items in result["plan"].values()] == ["gentle", "gentle"]
+
+def test_exact_budget_keeps_highest_ranked_product_over_cheaper_alternative():
+    best, best_price = product("best", price=500)
+    cheaper, cheaper_price = product("cheaper", price=499)
+    best["popularity"] = 95
+    profile = {"skin_types": ["normal"], "concerns": [], "budget_month": 500}
+
+    result = matching.build_plan(
+        profile,
+        [cheaper, best],
+        {"best": [best_price], "cheaper": [cheaper_price]},
+    )
+
+    assert result["spent"] == 500
+    assert [step["product"]["id"] for step in result["plan"]["morning"]] == ["best"]
+    assert [step["product"]["id"] for step in result["plan"]["evening"]] == ["best"]
