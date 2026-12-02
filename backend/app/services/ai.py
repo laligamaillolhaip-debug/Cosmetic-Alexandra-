@@ -80,7 +80,7 @@ def _local_complete(system: str, prompt: str) -> str:
 
     try:
         data = resp.json()
-    except ValueError as exc:
+    except (ValueError, TypeError) as exc:
         raise AIUnavailable("LM Studio вернула некорректный ответ.") from exc
     # рассуждения (type="reasoning") пользователю не показываем
     message = "".join(
@@ -115,10 +115,15 @@ def _anthropic_complete(system: str, prompt: str, max_tokens: int = 400) -> str:
         )
     except APIError as e:
         raise AIUnavailable(f"Claude временно недоступен: {e}") from e
-    message = "".join(b.text for b in resp.content if b.type == "text").strip()
-    if not message:
-        raise AIUnavailable("Модель вернула пустой ответ.")
-    return message
+    text = "".join(
+        getattr(b, "text", "")
+        for b in resp.content
+        if getattr(b, "type", None) == "text"
+    ).strip()
+    text = _strip_reasoning(text)
+    if not text:
+        raise AIUnavailable("Модель вернула пустой ответ — возможно, не хватило контекста")
+    return text
 
 
 def complete(prompt: str, system: str = SYSTEM_PROMPT, max_tokens: int = 400) -> str:

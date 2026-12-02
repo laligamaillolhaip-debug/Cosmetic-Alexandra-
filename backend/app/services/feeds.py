@@ -58,7 +58,7 @@ def parse_yml(xml_text: str) -> list[FeedOffer]:
         price_raw = (offer.findtext("price") or "").strip()
         try:
             amount = float(price_raw.replace(",", "."))
-        except ValueError:
+        except (ValueError, TypeError):
             continue
         if not math.isfinite(amount) or amount <= 0:
             continue
@@ -116,7 +116,10 @@ def match_offer(product: dict, offers: list[FeedOffer]) -> FeedOffer | None:
     name_tokens = _tokens(product["name"])
     if len(name_tokens) < MIN_OVERLAP_TOKENS:
         return None
-    volume = product.get("volume_ml")
+    try:
+        volume = float(product["volume_ml"])
+    except (KeyError, TypeError, ValueError):
+        volume = None
 
     best: tuple[float, FeedOffer] | None = None
 
@@ -124,7 +127,7 @@ def match_offer(product: dict, offers: list[FeedOffer]) -> FeedOffer | None:
         if not offer.available:
             continue
         offered_volumes = VOLUME_ML.findall(offer.name)
-        if volume and offered_volumes and any(float(value.replace(",", ".")) != volume for value in offered_volumes):
+        if volume is not None and any(float(value.replace(",", ".")) != volume for value in offered_volumes):
             continue
 
         # бренд сверяем с полем vendor, а не со всем названием: иначе

@@ -27,6 +27,7 @@ PoliteFetcher поднимает PoliteRefusal, и мы просто не бер
 from __future__ import annotations
 
 import json
+import math
 import urllib.parse
 
 from .feeds import FeedOffer, match_offer
@@ -73,8 +74,10 @@ class Wildberries(Marketplace):
         candidates = [price.get("product"), price.get("total")] if isinstance(price, dict) else []
         candidates.extend((raw.get("salePriceU"), raw.get("priceU")))
         for kopecks in candidates:
-            if type(kopecks) is int and kopecks >= 100:
+            if isinstance(kopecks, int) and kopecks >= 100:
                 return kopecks // 100
+            if isinstance(kopecks, float) and math.isfinite(kopecks) and kopecks >= 100:
+                return int(kopecks / 100)
         return None
 
     def search(self, query: str) -> list[FeedOffer]:
