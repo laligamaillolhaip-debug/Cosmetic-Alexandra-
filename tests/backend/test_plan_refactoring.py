@@ -59,3 +59,27 @@ def test_invalid_product_is_reported_before_reason_and_budget():
     profile["budget_month"] = 0
     with pytest.raises(ai_planner.InvalidPlan, match="Выбран отсутствующий или неподходящий товар"):
         ai_planner.validate_selection(selection, profile, options)
+
+@pytest.mark.parametrize(("budget", "accepted"), [(599, False), (600, True), (601, True)])
+def test_ai_plan_budget_boundary_uses_unique_products(budget, accepted):
+    selection, profile, options = selection_example()
+    profile["budget_month"] = budget
+    if not accepted:
+        with pytest.raises(ai_planner.InvalidPlan, match="превышает бюджет"):
+            ai_planner.validate_selection(selection, profile, options)
+        return
+    assert ai_planner.validate_selection(selection, profile, options)["spent"] == 600
+
+
+@pytest.mark.parametrize("active", ["ретинол", "салициловая кислота", "glycolic acid", "LHA"])
+def test_sensitive_base_plan_excludes_harsh_product_even_if_it_is_cheaper(active):
+    harsh, harsh_price = product("harsh", price=100)
+    gentle, gentle_price = product("gentle", price=200)
+    for item in (harsh, gentle):
+        item["skin_types"] = ["sensitive"]
+    gentle["actives"] = [{"name": "гиалуроновая кислота"}]
+    harsh["actives"] = gentle["actives"] + [{"name": active}]
+    profile = {"skin_types": ["sensitive"], "concerns": [], "budget_month": 300}
+    result = matching.build_plan(profile, [harsh, gentle], {"harsh": [harsh_price], "gentle": [gentle_price]})
+    assert result["spent"] == 200
+    assert [items[0]["product"]["id"] for items in result["plan"].values()] == ["gentle", "gentle"]

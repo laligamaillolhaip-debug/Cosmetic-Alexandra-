@@ -73,7 +73,7 @@
                   ${i === 0 ? '<span class="best-tag">выгоднее</span>' : ""}
                   ${sourceTag(pr)}
                 </span>
-                <span class="compare-price ${sourceInfo(pr).cls}">${fmtPrice(pr.price)}</span>
+                <span class="compare-price ${sourceInfo(pr).cls}" title="${sourceInfo(pr).title}">${fmtPrice(pr.price)}</span>
               </div>`).join("")}
           </div>
         </div>

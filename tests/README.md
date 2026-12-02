@@ -1,41 +1,49 @@
-# Test workflow
+# Запуск тестов «Ядра»
 
-Run commands from the repository root in PowerShell unless noted otherwise.
-
-## Frontend unit tests
+Команды для Windows выполняются из корня проекта в PowerShell. Нужны Python 3.12 и Node.js с npm.
 
 ```powershell
-npm.cmd run test:frontend
-```
-
-## Backend and API/database tests
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q tests\backend
-```
-
-These tests use temporary SQLite databases and mock network or AI-provider calls.
-
-## Browser end-to-end tests
-
-The E2E suite launches the real FastAPI/static frontend server on `127.0.0.1:8011`,
-assigns a temporary SQLite database before application startup, creates an isolated
-browser context per test, and replaces only the external AI completion boundary.
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
+npm ci
 .\.venv\Scripts\python.exe -m playwright install chromium
-.\.venv\Scripts\python.exe -m pytest -q tests\frontend\e2e -m e2e
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-## Postman smoke collection
+Отдельные проверки:
 
-Import `api/yadro_api_smoke.postman_collection.json` into Postman. Start the local
-backend first; the collection defaults to `http://127.0.0.1:8000` and creates a
-new test account on each run.
+```powershell
+npm run test:frontend
+.\.venv\Scripts\python.exe -m pytest -q tests/backend --cov=app --cov-report=term-missing
+.\.venv\Scripts\python.exe -m pytest -q tests/frontend/e2e -m e2e
+```
 
-## Mutation tests
+Pytest создаёт временные базы SQLite. Playwright запускает FastAPI на порту 8011, открывает отдельный контекст Chromium для каждого теста и подменяет ответы модели. При падении сценария сохраняется трасса в `playwright-artifacts/`. Её можно открыть командой `python -m playwright show-trace путь_к_архиву.zip`.
 
-Mutmut 3 requires `fork` support. On Windows, run it only inside WSL and in a
-separate clean clone, not in the active working tree. The configuration and
-focused test selection are in `backend/pyproject.toml`; the pinned tool is in
-`backend/requirements-dev.txt`.
+## Коллекция API
+
+В первом терминале запусти тестовый сервер с отдельной базой. Порт 8011 должен быть свободен.
+
+```powershell
+$env:E2E_DB_PATH = Join-Path ([IO.Path]::GetTempPath()) ("yadro-" + [guid]::NewGuid().ToString("N") + ".sqlite")
+.\.venv\Scripts\python.exe tests/frontend/e2e/server.py
+```
+
+Импортируй `tests/api/yadro_api_smoke.postman_collection.json` и `tests/api/yadro_local.postman_environment.json` в Postman, выбери импортированную среду и запусти коллекцию целиком. Вариант запуска через командную строку:
+
+```powershell
+npx --yes newman@6.2.1 run tests/api/yadro_api_smoke.postman_collection.json -e tests/api/yadro_local.postman_environment.json
+```
+
+Первый запрос создаёт отдельный аккаунт. Последний запрос проверяет, что после выхода сессия закрыта. Сервер возвращает стабильные ответы модели для проверки чата и полного цикла предложения ухода.
+
+## Мутационное тестирование
+
+В Ubuntu под WSL или в Linux подготовь виртуальное окружение и выполни команды из корня проекта.
+
+```bash
+python3 -m pip install -r backend/requirements-dev.txt
+python3 tests/run_mutation.py --out /tmp/yadro-mutation-report --workers 6
+```
+
+Сценарий копирует сервер, интерфейс и проверки во временную папку. Так mutmut видит модули под теми же именами `app.services.*`, что и FastAPI. Конфигурация в `backend/pyproject.toml` задаёт область мутаций и выбранные проверки. Результат включает журнал запуска, список мутантов по статусам и JSON со сводными числами.

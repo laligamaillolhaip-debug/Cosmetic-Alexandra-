@@ -69,13 +69,12 @@ class Wildberries(Marketplace):
     def _extract_price(raw: dict) -> int | None:
         """WB отдаёт цены в копейках, причём в нескольких разных форматах."""
         sizes = raw.get("sizes") or []
-        if sizes and isinstance(sizes[0].get("price"), dict):
-            kopecks = sizes[0]["price"].get("product") or sizes[0]["price"].get("total")
-            if kopecks:
-                return int(kopecks / 100)
-        for key in ("salePriceU", "priceU"):
-            if raw.get(key):
-                return int(raw[key] / 100)
+        price = sizes[0].get("price") if sizes and isinstance(sizes[0], dict) else None
+        candidates = [price.get("product"), price.get("total")] if isinstance(price, dict) else []
+        candidates.extend((raw.get("salePriceU"), raw.get("priceU")))
+        for kopecks in candidates:
+            if type(kopecks) is int and kopecks >= 100:
+                return kopecks // 100
         return None
 
     def search(self, query: str) -> list[FeedOffer]:

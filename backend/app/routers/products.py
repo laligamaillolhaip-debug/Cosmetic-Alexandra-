@@ -33,7 +33,7 @@ def list_products(query: str = "", category: str = "", max_price: int | None = N
         cheapest = cheapest_price(prices.get(p["id"], []))
         if not cheapest:
             continue
-        if max_price and cheapest["price"] > max_price:
+        if max_price is not None and cheapest["price"] > max_price:
             continue
         result.append({
             "product": p,

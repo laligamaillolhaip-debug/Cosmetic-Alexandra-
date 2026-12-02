@@ -153,3 +153,70 @@ def test_dismissed_draft_does_not_return_after_reload(client, draft_profile):
     assert response.status_code == 200
     assert client.get(f"/api/plan/{pid}/ai-draft").json() == {"draft": None}
     assert client.get(f"/api/plan/{pid}").json() == before
+
+@pytest.mark.parametrize(("age_seconds", "status"), [(1799, 200), (1800, 200), (1801, 409)])
+def test_ai_draft_expiry_boundary(client, draft_profile, monkeypatch, age_seconds, status):
+    from datetime import datetime, timedelta, timezone
+
+    from app.routers import plan as plan_router
+
+    pid = draft_profile
+    before = client.get(f"/api/plan/{pid}").json()
+    draft = client.post(f"/api/plan/{pid}/ai-draft").json()
+    now = datetime(2026, 12, 2, tzinfo=timezone.utc)
+
+    class FrozenClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+
+    monkeypatch.setattr(plan_router, "datetime", FrozenClock)
+    with get_db() as conn:
+        conn.execute(
+            "UPDATE plan_drafts SET created_at=? WHERE id=?",
+            ((now - timedelta(seconds=age_seconds)).isoformat(), draft["draft_id"]),
+        )
+    pending = client.get(f"/api/plan/{pid}/ai-draft").json()["draft"]
+    assert (pending is not None) == (status == 200)
+    response = client.post(f"/api/plan/{pid}/ai-draft/{draft['draft_id']}/apply")
+    assert response.status_code == status
+    current = client.get(f"/api/plan/{pid}").json()
+    if status == 409:
+        assert current == before
+    else:
+        assert current["profile"]["plan_source"] == "ai"
+
+
+def test_invalid_model_draft_returns_422_without_touching_saved_plan(client, test_user, monkeypatch):
+    profile = client.post("/api/profile", json={"skin_types": ["normal"], "concerns": [], "budget_month": 10000})
+    assert profile.status_code == 200
+    pid = profile.json()["profile_id"]
+    before = client.get(f"/api/plan/{pid}").json()
+    monkeypatch.setattr(ai, "complete_structured", lambda *args, **kwargs: '{"morning":[]}')
+    response = client.post(f"/api/plan/{pid}/ai-draft")
+    assert response.status_code == 422
+    assert client.get(f"/api/plan/{pid}").json() == before
+    assert client.get(f"/api/plan/{pid}/ai-draft").json() == {"draft": None}
+
+
+def test_ai_draft_replace_rolls_back_if_second_insert_fails(client, draft_profile):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    pid = draft_profile
+    before = client.get(f"/api/plan/{pid}").json()
+    draft = client.post(f"/api/plan/{pid}/ai-draft").json()
+    with get_db() as conn:
+        conn.execute("""
+            CREATE TRIGGER reject_second_plan_step BEFORE INSERT ON plan_items
+            WHEN (SELECT COUNT(*) FROM plan_items WHERE profile_id = NEW.profile_id) = 1
+            BEGIN SELECT RAISE(ABORT, 'test write failure'); END
+        """)
+    non_raising_client = TestClient(app, raise_server_exceptions=False)
+    non_raising_client.cookies.update(client.cookies)
+    with non_raising_client:
+        response = non_raising_client.post(f"/api/plan/{pid}/ai-draft/{draft['draft_id']}/apply")
+    assert response.status_code == 500
+    assert client.get(f"/api/plan/{pid}").json() == before
+    assert client.get(f"/api/plan/{pid}/ai-draft").json()["draft"]["draft_id"] == draft["draft_id"]

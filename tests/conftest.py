@@ -47,3 +47,8 @@ def test_user(client):
 def db(setup_test_db):
     with database.get_db() as conn:
         yield conn
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    report = (yield).get_result()
+    if report.when == "call":
+        item.rep_call = report

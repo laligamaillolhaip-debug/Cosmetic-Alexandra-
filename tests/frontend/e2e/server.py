@@ -2,6 +2,7 @@ import json
 import os
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -12,10 +13,34 @@ import app.database as database
 
 database.DB_PATH = Path(os.environ["E2E_DB_PATH"])
 
-from app.services import ai
+from app.services import ai, auth
+
+
+OWNER_ID = "e2e-diagnostic-owner"
+os.environ["PROFILE_OWNER_ID"] = OWNER_ID
+
+
+def seed_owner():
+    database.init_db()
+    with database.get_db() as conn:
+        conn.execute(
+            "INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
+            (OWNER_ID, "e2e-owner@example.test", auth.hash_password("secret123"),
+             datetime.now(timezone.utc).isoformat()),
+        )
+
+
+def provider_mode():
+    path = os.getenv("E2E_CONTROL_PATH")
+    return Path(path).read_text(encoding="utf-8").strip() if path else "normal"
 
 
 def mock_structured_completion(prompt, schema, system):
+    mode = provider_mode()
+    if mode == "offline":
+        raise ai.AIUnavailable("Тестовая модель недоступна")
+    if mode == "invalid":
+        return '{"morning":[]}'
     match = re.search(r"Каталог:\n(\[.*?\])\nФормат:", prompt, flags=re.DOTALL)
     if not match:
         raise RuntimeError("AI planner prompt did not contain its catalog")
@@ -44,7 +69,13 @@ def mock_structured_completion(prompt, schema, system):
     return json.dumps(selection)
 
 
-ai.chat_reply = lambda *_args: "Deterministic E2E answer"
+def mock_chat_reply(*_args):
+    if provider_mode() == "offline":
+        raise ai.AIUnavailable("Тестовая модель недоступна")
+    return "Deterministic E2E answer"
+
+
+ai.chat_reply = mock_chat_reply
 ai.complete_structured = mock_structured_completion
 
 import uvicorn
@@ -53,4 +84,5 @@ from app.main import app
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=8011, log_level="warning")
+    seed_owner()
+    uvicorn.run(app, host="127.0.0.1", port=int(os.getenv("E2E_PORT", "8011")), log_level="warning")

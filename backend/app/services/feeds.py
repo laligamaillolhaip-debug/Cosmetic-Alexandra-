@@ -29,6 +29,7 @@
 """
 from __future__ import annotations
 
+import math
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -51,10 +52,18 @@ def parse_yml(xml_text: str) -> list[FeedOffer]:
     offers: list[FeedOffer] = []
 
     for offer in root.iter("offer"):
+        currency = (offer.findtext("currencyId") or "").strip().upper()
+        if currency and currency not in {"RUR", "RUB"}:
+            continue
         price_raw = (offer.findtext("price") or "").strip()
         try:
-            price = int(round(float(price_raw.replace(",", "."))))
+            amount = float(price_raw.replace(",", "."))
         except ValueError:
+            continue
+        if not math.isfinite(amount) or amount <= 0:
+            continue
+        price = round(amount)
+        if price <= 0:
             continue
 
         name = (offer.findtext("name") or "").strip()
@@ -83,6 +92,7 @@ STOPWORDS = {
 
 MIN_SCORE = 0.6          # доля слов названия, которая должна совпасть
 MIN_OVERLAP_TOKENS = 2   # и минимум столько слов — иначе слишком легко ошибиться
+VOLUME_ML = re.compile(r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(?:мл|ml)\b", re.IGNORECASE)
 
 
 def _normalize(text: str) -> str:
@@ -104,13 +114,17 @@ def match_offer(product: dict, offers: list[FeedOffer]) -> FeedOffer | None:
     """
     brand_tokens = _tokens(product["brand"])
     name_tokens = _tokens(product["name"])
-    if not name_tokens:
+    if len(name_tokens) < MIN_OVERLAP_TOKENS:
         return None
+    volume = product.get("volume_ml")
 
     best: tuple[float, FeedOffer] | None = None
 
     for offer in offers:
         if not offer.available:
+            continue
+        offered_volumes = VOLUME_ML.findall(offer.name)
+        if volume and offered_volumes and any(float(value.replace(",", ".")) != volume for value in offered_volumes):
             continue
 
         # бренд сверяем с полем vendor, а не со всем названием: иначе
@@ -124,8 +138,7 @@ def match_offer(product: dict, offers: list[FeedOffer]) -> FeedOffer | None:
         overlap = len(name_tokens & offer_tokens)
         score = overlap / len(name_tokens)
 
-        required_overlap = min(MIN_OVERLAP_TOKENS, len(name_tokens))
-        if overlap < required_overlap or score < MIN_SCORE:
+        if overlap < MIN_OVERLAP_TOKENS or score < MIN_SCORE:
             continue
         if best is None or score > best[0]:
             best = (score, offer)

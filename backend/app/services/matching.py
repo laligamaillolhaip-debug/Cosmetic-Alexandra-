@@ -46,7 +46,11 @@ REUSE_BONUS = 1.5
 APPLICATION_ORDER = ["cleanser", "toner", "exfoliant", "serum", "eye", "moisturizer", "spf", "mask", "balm"]
 
 # Компоненты, которые для чувствительной кожи — риск, а не плюс.
-HARSH_MARKERS = ("ретин", "retin", "салицил", "salicylic", "гликолев", "glycolic", "молочн", "lactic", "миндальн", "mandelic", "азелаин", "azelaic", "aha", "bha", "lha", "бензоил", "benzoyl")
+SENSITIVE_EXCLUSIONS = (
+    "ретин", "retin", "салицил", "salicylic", "гликолев", "glycolic",
+    "молочн", "lactic", "миндальн", "mandelic", "aha", "bha", "lha",
+)
+HARSH_MARKERS = SENSITIVE_EXCLUSIONS + ("азелаин", "azelaic", "бензоил", "benzoyl")
 
 
 def cheapest_price(prices: list[dict]) -> dict | None:
@@ -129,6 +133,12 @@ def _rank_candidates(slot, context, products, prices_by_product):
         if product["time_of_day"] not in ("both", time_of_day):
             continue
         if not (context.skin_types & set(product["skin_types"])) and not (context.concerns & set(product["concerns"])):
+            continue
+        if "sensitive" in context.skin_types and any(
+            marker in active["name"].lower()
+            for active in product["actives"]
+            for marker in SENSITIVE_EXCLUSIONS
+        ):
             continue
         cheapest = cheapest_price(prices_by_product.get(product["id"], []))
         if not cheapest:

@@ -9,8 +9,6 @@
 httpOnly-куке: JavaScript до него не доберётся, поэтому украсть его со страницы
 нельзя.
 """
-from __future__ import annotations
-
 import hashlib
 import hmac
 import re

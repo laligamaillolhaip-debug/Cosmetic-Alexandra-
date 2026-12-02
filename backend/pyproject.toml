@@ -4,10 +4,13 @@ source_paths = [
     "app/services/auth.py",
     "app/services/ai_planner.py",
 ]
+also_copy = ["app", "frontend", "tests", "pytest.ini"]
 pytest_add_cli_args_test_selection = [
-    "../tests/backend/test_matching.py",
-    "../tests/backend/test_auth_service.py",
-    "../tests/backend/test_auth.py",
-    "../tests/backend/test_auth_devices.py",
-    "../tests/backend/test_ai_planner.py",
+    "tests/backend/test_matching.py",
+    "tests/backend/test_auth_service.py",
+    "tests/backend/test_auth.py",
+    "tests/backend/test_auth_devices.py",
+    "tests/backend/test_ai_planner.py",
+    "tests/backend/test_plan_refactoring.py",
+    "tests/backend/test_api_database_contracts.py",
 ]

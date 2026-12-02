@@ -1,9 +1,9 @@
 """
 Нейросеть через LM Studio или Anthropic.
 Текстовые ответы идут через native /api/v1/chat с max_output_tokens;
-план — через /v1/chat/completions с JSON Schema и отдельным лимитом
-8192 токена, включающим рассуждения thinking-модели. Рассуждения не
-показываются в интерфейсе. Итоговый план проверяется в ai_planner.py.
+План запрашивается через /v1/chat/completions с JSON Schema без лимита
+длины ответа. Рассуждения и ответ используют контекст модели; рассуждения
+не показываются в интерфейсе. Готовый план проверяется в ai_planner.py.
 """
 from __future__ import annotations
 
@@ -64,7 +64,6 @@ def _local_complete(system: str, prompt: str) -> str:
         "input": prompt,
         "temperature": 0.4,
         "max_output_tokens": 2048,
-        "context_length": 8192,
         "store": False,
     }
     try:
@@ -79,7 +78,10 @@ def _local_complete(system: str, prompt: str) -> str:
     if resp.status_code != 200:
         raise AIUnavailable(f"Локальная модель вернула {resp.status_code}: {resp.text[:200]}")
 
-    data = resp.json()
+    try:
+        data = resp.json()
+    except ValueError as exc:
+        raise AIUnavailable("LM Studio вернула некорректный ответ.") from exc
     # рассуждения (type="reasoning") пользователю не показываем
     message = "".join(
         block.get("content", "")
@@ -113,7 +115,10 @@ def _anthropic_complete(system: str, prompt: str, max_tokens: int = 400) -> str:
         )
     except APIError as e:
         raise AIUnavailable(f"Claude временно недоступен: {e}") from e
-    return "".join(b.text for b in resp.content if b.type == "text").strip()
+    message = "".join(b.text for b in resp.content if b.type == "text").strip()
+    if not message:
+        raise AIUnavailable("Модель вернула пустой ответ.")
+    return message
 
 
 def complete(prompt: str, system: str = SYSTEM_PROMPT, max_tokens: int = 400) -> str:
@@ -207,7 +212,8 @@ def complete_structured(prompt: str, schema: dict, system: str) -> str:
     payload = {
         "model": LOCAL_MODEL,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
-        "temperature": 0.2, "max_tokens": 8192, "stream": False,
+        "temperature": 0.6, "top_p": 0.95, "top_k": 20,
+        "max_tokens": -1, "stream": False,
         "response_format": {"type": "json_schema", "json_schema": {"name": "daily_skincare_plan", "strict": True, "schema": schema}},
     }
     try:
@@ -217,11 +223,16 @@ def complete_structured(prompt: str, schema: dict, system: str) -> str:
         response.raise_for_status()
         data = response.json()
         choice = data["choices"][0]
-        content = choice["message"].get("content") or ""
+        content = choice["message"]["content"]
+        if content is None:
+            content = ""
+        if not isinstance(content, str):
+            raise TypeError("Model content must be text")
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
         raise AIUnavailable("Не удалось получить структурированный план из LM Studio. Текущий план сохранён.") from exc
     if choice.get("finish_reason") == "length":
         raise AIUnavailable("Модель не успела завершить план в пределах ответа. Попробуй повторить подбор.")
-    if not content.strip():
+    content = _strip_reasoning(content)
+    if not content:
         raise AIUnavailable("Локальная модель не вернула готовый план. Текущий план сохранён.")
-    return _strip_reasoning(content)
+    return content

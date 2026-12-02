@@ -62,10 +62,11 @@ def main():
                 offer = market.find_price(product)
             except PoliteRefusal as e:
                 print(f"\nОстанавливаемся: {e}")
+                conn.rollback()
                 print("Цены в базе не тронуты.\n")
                 return
 
-            if not offer:
+            if not offer or offer.price <= 0:
                 print(f"  — {label:<54} не найдено")
                 continue
 

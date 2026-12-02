@@ -2,13 +2,13 @@
   "info": {
     "_postman_id": "4e95229f-69a7-45f1-bf5d-d87a3f239716",
     "name": "Ядро API — smoke tests",
-    "description": "Smoke-проверка основного API-пути. Перед запуском поднимите backend; Postman автоматически хранит cookie-сессию.",
+    "description": "Проверка API на изолированной копии приложения с тестовой SQLite и фиксированным ответом модели.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://127.0.0.1:8000"
+      "value": "http://127.0.0.1:8011"
     },
     {
       "key": "email",
@@ -32,6 +32,18 @@
     },
     {
       "key": "today",
+      "value": ""
+    },
+    {
+      "key": "draftId",
+      "value": ""
+    },
+    {
+      "key": "proposalJson",
+      "value": ""
+    },
+    {
+      "key": "savedPlanJson",
       "value": ""
     }
   ],
@@ -102,10 +114,13 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('catalog is available', function () { pm.response.to.have.status(200); });",
-              "const data = pm.response.json();",
-              "pm.expect(data.items.length).to.be.above(0);",
-              "pm.collectionVariables.set('productId', data.items[0].product.id);"
+              "pm.test('catalog has a product with an ID', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const catalog = pm.response.json();",
+              "  pm.expect(catalog.items).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(catalog.items[0].product.id).to.be.a('string').and.not.empty;",
+              "  pm.collectionVariables.set('productId', catalog.items[0].product.id);",
+              "});"
             ]
           }
         }
@@ -219,8 +234,12 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('item is added or already exists', function () { pm.response.to.have.status(200); });",
-              "pm.collectionVariables.set('itemId', pm.response.json().item_id);"
+              "pm.test('the saved step has an ID', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const step = pm.response.json();",
+              "  pm.expect(step.item_id).to.be.a('number').above(0);",
+              "  pm.collectionVariables.set('itemId', step.item_id);",
+              "});"
             ]
           }
         }
@@ -323,9 +342,11 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('calendar is readable', function () { pm.response.to.have.status(200); });",
-              "const rows = pm.response.json().checklist.morning;",
-              "pm.expect(rows.some(row => row.product.id === pm.collectionVariables.get('productId') && row.done)).to.eql(true);"
+              "pm.test('the saved step is marked done', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const rows = pm.response.json().checklist.morning;",
+              "  pm.expect(rows.some(row => row.product.id === pm.collectionVariables.get('productId') && row.done)).to.eql(true);",
+              "});"
             ]
           }
         }
@@ -343,7 +364,10 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('chat succeeds or reports unavailable model', function () { pm.expect([200, 503]).to.include(pm.response.code); });"
+              "pm.test('the test model returns a chat reply', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().reply).to.be.a('string').and.not.empty;",
+              "});"
             ]
           }
         }
@@ -398,6 +422,211 @@
         "method": "DELETE",
         "url": "{{baseUrl}}/api/plan/{{profileId}}/items/{{itemId}}"
       }
+    },
+    {
+      "name": "Read saved plan before preview",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/plan/{{profileId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('the saved plan is available', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.collectionVariables.set('savedPlanJson', pm.response.text());",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Generate AI preview",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/plan/{{profileId}}/ai-draft"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('both blocks and budget are valid', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const preview = pm.response.json();",
+              "  pm.expect(preview.draft_id).to.be.a('string').and.not.empty;",
+              "  pm.expect(preview.plan.morning.map(step => step.product.category)).to.include.members(['cleanser', 'moisturizer', 'spf']);",
+              "  pm.expect(preview.plan.evening.map(step => step.product.category)).to.include.members(['cleanser', 'moisturizer']);",
+              "  pm.expect(preview.spent).to.be.at.most(preview.budget);",
+              "  pm.collectionVariables.set('draftId', preview.draft_id);",
+              "  pm.collectionVariables.set('proposalJson', JSON.stringify(preview));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reload AI preview",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/plan/{{profileId}}/ai-draft"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('the same proposal is available', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().draft).to.deep.equal(JSON.parse(pm.collectionVariables.get('proposalJson')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verify preview did not replace plan",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/plan/{{profileId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('saved plan is unchanged', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json()).to.deep.equal(JSON.parse(pm.collectionVariables.get('savedPlanJson')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Apply AI preview",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/plan/{{profileId}}/ai-draft/{{draftId}}/apply"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('the applied plan stores the preview choices', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const applied = pm.response.json();",
+              "  const preview = JSON.parse(pm.collectionVariables.get('proposalJson'));",
+              "  pm.expect(applied.profile.plan_source).to.eql('ai');",
+              "  pm.expect(applied.spent).to.eql(preview.spent);",
+              "  for (const period of ['morning', 'evening']) {",
+              "    pm.expect(applied.plan[period].map(step => step.product.id)).to.deep.equal(preview.plan[period].map(step => step.product.id));",
+              "  }",
+              "  pm.collectionVariables.set('savedPlanJson', pm.response.text());",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Generate second AI preview",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/plan/{{profileId}}/ai-draft"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('both blocks and budget are valid', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const preview = pm.response.json();",
+              "  pm.expect(preview.draft_id).to.be.a('string').and.not.empty;",
+              "  pm.expect(preview.plan.morning.map(step => step.product.category)).to.include.members(['cleanser', 'moisturizer', 'spf']);",
+              "  pm.expect(preview.plan.evening.map(step => step.product.category)).to.include.members(['cleanser', 'moisturizer']);",
+              "  pm.expect(preview.spent).to.be.at.most(preview.budget);",
+              "  pm.collectionVariables.set('draftId', preview.draft_id);",
+              "  pm.collectionVariables.set('proposalJson', JSON.stringify(preview));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dismiss AI preview",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/plan/{{profileId}}/ai-draft/{{draftId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('preview was dismissed', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verify dismissed preview is gone",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/plan/{{profileId}}/ai-draft"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('no preview remains', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().draft).to.eql(null);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verify dismissal did not touch plan",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/plan/{{profileId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('applied plan is unchanged', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json()).to.deep.equal(JSON.parse(pm.collectionVariables.get('savedPlanJson')));",
+              "});"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Logout",
