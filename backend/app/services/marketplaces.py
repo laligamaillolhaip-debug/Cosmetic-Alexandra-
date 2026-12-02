@@ -71,11 +71,12 @@ class Wildberries(Marketplace):
         sizes = raw.get("sizes") or []
         if sizes and isinstance(sizes[0].get("price"), dict):
             kopecks = sizes[0]["price"].get("product") or sizes[0]["price"].get("total")
-            if kopecks:
+            if isinstance(kopecks, (int, float)) and kopecks > 0:
                 return int(kopecks / 100)
         for key in ("salePriceU", "priceU"):
-            if raw.get(key):
-                return int(raw[key] / 100)
+            kopecks = raw.get(key)
+            if isinstance(kopecks, (int, float)) and kopecks > 0:
+                return int(kopecks / 100)
         return None
 
     def search(self, query: str) -> list[FeedOffer]:

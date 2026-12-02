@@ -79,7 +79,10 @@ def _local_complete(system: str, prompt: str) -> str:
     if resp.status_code != 200:
         raise AIUnavailable(f"Локальная модель вернула {resp.status_code}: {resp.text[:200]}")
 
-    data = resp.json()
+    try:
+        data = resp.json()
+    except (ValueError, TypeError) as e:
+        raise AIUnavailable("Локальная модель вернула некорректный ответ") from e
     # рассуждения (type="reasoning") пользователю не показываем
     message = "".join(
         block.get("content", "")
@@ -113,7 +116,15 @@ def _anthropic_complete(system: str, prompt: str, max_tokens: int = 400) -> str:
         )
     except APIError as e:
         raise AIUnavailable(f"Claude временно недоступен: {e}") from e
-    return "".join(b.text for b in resp.content if b.type == "text").strip()
+    text = "".join(
+        getattr(b, "text", "")
+        for b in resp.content
+        if getattr(b, "type", None) == "text"
+    ).strip()
+    text = _strip_reasoning(text)
+    if not text:
+        raise AIUnavailable("Модель вернула пустой ответ — возможно, не хватило контекста")
+    return text
 
 
 def complete(prompt: str, system: str = SYSTEM_PROMPT, max_tokens: int = 400) -> str:
@@ -222,6 +233,7 @@ def complete_structured(prompt: str, schema: dict, system: str) -> str:
         raise AIUnavailable("Не удалось получить структурированный план из LM Studio. Текущий план сохранён.") from exc
     if choice.get("finish_reason") == "length":
         raise AIUnavailable("Модель не успела завершить план в пределах ответа. Попробуй повторить подбор.")
-    if not content.strip():
+    content = _strip_reasoning(content)
+    if not content:
         raise AIUnavailable("Локальная модель не вернула готовый план. Текущий план сохранён.")
-    return _strip_reasoning(content)
+    return content

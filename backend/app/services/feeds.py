@@ -33,6 +33,7 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import math
 
 
 @dataclass
@@ -53,8 +54,15 @@ def parse_yml(xml_text: str) -> list[FeedOffer]:
     for offer in root.iter("offer"):
         price_raw = (offer.findtext("price") or "").strip()
         try:
-            price = int(round(float(price_raw.replace(",", "."))))
-        except ValueError:
+            price_value = float(price_raw.replace(",", "."))
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(price_value) or price_value <= 0:
+            continue
+        price = int(round(price_value))
+
+        currency = (offer.findtext("currencyId") or "").strip().upper()
+        if currency and currency not in {"RUR", "RUB"}:
             continue
 
         name = (offer.findtext("name") or "").strip()
@@ -94,6 +102,13 @@ def _tokens(text: str) -> set[str]:
     return {t for t in _normalize(text).split() if len(t) > 2 and t not in STOPWORDS}
 
 
+def _volume_ml(text: str) -> int | None:
+    match = re.search(r"(?<!\d)(\d+(?:[.,]\d+)?)\s*(?:мл|ml)(?![a-zа-я])", text.lower())
+    if not match:
+        return None
+    return int(float(match.group(1).replace(",", ".")))
+
+
 def match_offer(product: dict, offers: list[FeedOffer]) -> FeedOffer | None:
     """
     Сопоставляет товар из нашей базы с предложением из фида.
@@ -113,6 +128,16 @@ def match_offer(product: dict, offers: list[FeedOffer]) -> FeedOffer | None:
         if not offer.available:
             continue
 
+        product_volume = product.get("volume_ml")
+        offer_volume = _volume_ml(offer.name)
+        if product_volume is not None:
+            try:
+                product_volume = int(product_volume)
+            except (TypeError, ValueError):
+                product_volume = None
+        if product_volume is not None and offer_volume is not None and offer_volume != product_volume:
+            continue
+
         # бренд сверяем с полем vendor, а не со всем названием: иначе
         # случайное общее слово вроде "the" склеивает разные бренды
         if brand_tokens:
@@ -124,8 +149,9 @@ def match_offer(product: dict, offers: list[FeedOffer]) -> FeedOffer | None:
         overlap = len(name_tokens & offer_tokens)
         score = overlap / len(name_tokens)
 
-        required_overlap = min(MIN_OVERLAP_TOKENS, len(name_tokens))
-        if overlap < required_overlap or score < MIN_SCORE:
+        if len(name_tokens) < MIN_OVERLAP_TOKENS:
+            continue
+        if overlap < MIN_OVERLAP_TOKENS or score < MIN_SCORE:
             continue
         if best is None or score > best[0]:
             best = (score, offer)

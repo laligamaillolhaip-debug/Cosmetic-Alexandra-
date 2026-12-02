@@ -56,6 +56,7 @@ def main():
         print("Каждый запрос — не чаще 1 раза в секунду, с проверкой robots.txt\n")
 
         found = 0
+        pending_updates = []
         for product in products:
             label = f"{product['brand']} · {product['name']}"[:52]
             try:
@@ -72,25 +73,31 @@ def main():
             found += 1
             print(f"  ✓ {label:<54} {offer.price} ₽")
             print(f"      {offer.name[:64]}")
+            if not args.dry_run:
+                pending_updates.append((product, offer))
 
-            if args.dry_run:
-                continue
+        if not args.dry_run:
+            for product, offer in pending_updates:
+                existing = conn.execute(
+                    "SELECT id FROM shop_prices WHERE product_id=? AND shop_name=?",
+                    (product["id"], market.shop_name),
+                ).fetchone()
+                if existing:
+                    conn.execute(
+                        "UPDATE shop_prices SET price=?, url=?, updated_at=?, source='scraper' WHERE id=?",
+                        (offer.price, offer.url, now, existing["id"]),
+                    )
+                else:
+                    conn.execute(
+                        """INSERT INTO shop_prices (product_id, shop_name, price, url, updated_at, source)
+                           VALUES (?,?,?,?,?,'scraper')""",
+                        (product["id"], market.shop_name, offer.price, offer.url, now),
+                    )
 
-            existing = conn.execute(
-                "SELECT id FROM shop_prices WHERE product_id=? AND shop_name=?",
-                (product["id"], market.shop_name),
-            ).fetchone()
-            if existing:
-                conn.execute(
-                    "UPDATE shop_prices SET price=?, url=?, updated_at=?, source='scraper' WHERE id=?",
-                    (offer.price, offer.url, now, existing["id"]),
-                )
-            else:
-                conn.execute(
-                    """INSERT INTO shop_prices (product_id, shop_name, price, url, updated_at, source)
-                       VALUES (?,?,?,?,?,'scraper')""",
-                    (product["id"], market.shop_name, offer.price, offer.url, now),
-                )
+    print(f"\nНайдено цен: {found} из {len(products)}")
+    if args.dry_run:
+        print("[dry-run] База не изменялась.")
+    print()
 
     print(f"\nНайдено цен: {found} из {len(products)}")
     if args.dry_run:
