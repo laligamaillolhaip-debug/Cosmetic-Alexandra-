@@ -1,0 +1,316 @@
+.onboarding-page { padding-bottom: 0; }
+
+.onboarding-page h1 {
+  font-size: clamp(29px, 5vw, 42px);
+  font-weight: 700;
+  letter-spacing: -.045em;
+}
+
+.onboarding-page .wordmark {
+  width: fit-content;
+}
+
+.onboarding-page .wordmark .mark {
+  background: var(--accent);
+  box-shadow: none;
+  border-radius: var(--r-xs);
+}
+
+.onboarding-page .btn-primary {
+  min-height: 48px;
+  padding: 11px 16px;
+  border-radius: var(--r-xs);
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: none;
+  transition: background .18s ease, opacity .18s ease;
+}
+
+.onboarding-page .btn-primary:not(:disabled):hover {
+  background: var(--accent-2);
+  box-shadow: none;
+  transform: none;
+}
+
+.welcome {
+  min-height: 100svh;
+  padding-top: clamp(25px, 9vh, 85px);
+  padding-bottom: 30px;
+}
+
+.welcome-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(24px, 6vw, 76px);
+  margin-top: clamp(30px, 10vh, 100px);
+}
+
+.onboarding-page .welcome h1 {
+  max-width: 13ch;
+  font-size: clamp(38px, 6vw, 72px);
+  line-height: 1.04;
+}
+
+.welcome-lead,
+.auth-sub,
+.quiz-sub {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.welcome-lead {
+  max-width: 40ch;
+  margin-top: 16px;
+  font-size: 16px;
+}
+
+.welcome .btn-primary {
+  width: fit-content;
+  margin-top: 22px;
+}
+
+.welcome-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border-strong);
+}
+
+.welcome-features li {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 62px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.welcome-features .ic {
+  display: grid;
+  place-items: center;
+  flex: 0 0 35px;
+  height: 35px;
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.auth-shell {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 24px 20px;
+}
+
+.auth-card {
+  display: grid;
+  width: min(100%, 440px);
+  gap: 17px;
+  padding: clamp(17px, 4vw, 28px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+}
+
+.auth-card .wordmark { margin-bottom: 18px; }
+
+.auth-card .tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+}
+
+.auth-card .tab {
+  min-height: 44px;
+  padding: 8px 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 600 14px var(--font-body);
+}
+
+.auth-card .tab.active {
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.auth-form,
+.auth-card .field {
+  display: grid;
+  gap: 14px;
+}
+
+.auth-card .field { gap: 6px; }
+
+.auth-card .field label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-card .field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+  background: var(--bg);
+  color: var(--text);
+  font: 400 16px var(--font-body);
+}
+
+.auth-card .field input::placeholder,
+.auth-card .hint { color: var(--text-muted); }
+
+.auth-card .hint { font-size: 13px; }
+.auth-card .msg { display: none; }
+
+.auth-card .msg.error {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--warning);
+  border-radius: var(--r-xs);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 14px;
+}
+
+.onboarding-page .quiz-shell {
+  min-height: 0;
+  gap: 16px;
+  padding-top: clamp(18px, 5vh, 48px);
+  padding-bottom: 22px;
+}
+
+.onboarding-page .quiz-head .icon-btn,
+.onboarding-page .quiz-head > [aria-hidden] {
+  width: 44px;
+  height: 44px;
+}
+
+.onboarding-page .step-label {
+  color: var(--text-muted);
+  font: 600 14px var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.onboarding-page .progress-track { height: 4px; }
+.onboarding-page .progress-fill { background: var(--accent); }
+
+.quiz-step {
+  display: none;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.quiz-step.active { display: flex; }
+.onboarding-page .options { gap: 7px; }
+
+.onboarding-page .option-card {
+  width: 100%;
+  min-height: 47px;
+  padding: 8px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+  background: var(--bg-2);
+  color: var(--text);
+  text-align: left;
+}
+
+.onboarding-page .option-card:hover {
+  background: var(--surface);
+  transform: none;
+}
+
+.onboarding-page .option-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+.onboarding-page .opt-name,
+.onboarding-page .opt-sub { display: block; }
+
+.onboarding-page .opt-sub {
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.onboarding-page .option-card.selected .tick {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.onboarding-page .quiz-footer {
+  display: grid;
+  gap: 10px;
+}
+
+.selected-summary {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.budget-card {
+  display: grid;
+  gap: 21px;
+  padding: clamp(16px, 4vw, 23px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+}
+
+.budget-card .budget-display {
+  background: none;
+  color: var(--text);
+  font-size: clamp(36px, 8vw, 44px);
+  -webkit-text-fill-color: currentColor;
+}
+
+.budget-card .budget-unit,
+.budget-card .slider-minmax {
+  color: var(--text-muted);
+  -webkit-text-fill-color: currentColor;
+}
+
+.budget-card input[type=range]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
+.onboarding-page .preset-grid { gap: 8px; }
+
+.onboarding-page .preset {
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: var(--r-xs);
+  color: var(--text-muted);
+  font: 600 14px var(--font-body);
+  box-shadow: none;
+}
+
+.onboarding-page .preset.active { color: var(--text); }
+
+@media (max-width: 700px) {
+  .welcome-layout {
+    grid-template-columns: 1fr;
+    margin-top: clamp(30px, 7vh, 60px);
+  }
+
+  .welcome-features li { min-height: 52px; }
+}

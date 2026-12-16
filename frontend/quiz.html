@@ -3,33 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ядро — квиз о коже</title>
-<link rel="stylesheet" href="css/style.css">
-<style>
-  body{padding-bottom:0;}
-  .quiz-step{display:none; flex-direction:column; gap:20px;}
-  .quiz-step.active{display:flex; animation:fadeUp .35s var(--ease) both;}
-  .quiz-sub{color:var(--text-muted); font-size:14px; margin-top:6px;}
-  .quiz-footer{margin-top:auto; padding-top:24px; display:flex; flex-direction:column; gap:12px;}
-  .selected-summary{
-    font-size:12.5px; color:var(--text-faint); text-align:center;
-    font-family:var(--font-mono); min-height:18px;
-  }
-</style>
+<title>Ядро — анкета о коже</title>
+<link rel="stylesheet" href="css/style.css?v=b8abaf365a">
+<link rel="stylesheet" href="css/onboarding.css?v=8aefd838de">
 </head>
-<body>
-  <div class="quiz-shell">
+<body class="onboarding-page">
+  <main class="quiz-shell">
     <div class="quiz-head">
-      <button class="icon-btn" id="backBtn"></button>
+      <button class="icon-btn" id="backBtn" type="button" aria-label="Назад"></button>
       <span class="step-label" id="stepLabel">Шаг 1 из 2</span>
-      <span style="width:42px"></span>
+      <span aria-hidden="true"></span>
     </div>
-    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:50%"></div></div>
+    <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill" style="width:50%"></div></div>
 
     <div class="quiz-step active" data-step="1">
       <div>
         <h1>Какая у тебя кожа?</h1>
-        <p class="quiz-sub">Можно выбрать несколько — например, жирная и чувствительная одновременно. Это нормально, и подбор это учтёт.</p>
+        <p class="quiz-sub">Можно выбрать несколько типов.</p>
       </div>
       <div class="options" id="skinTypeOptions"></div>
     </div>
@@ -37,18 +27,18 @@
     <div class="quiz-step" data-step="2">
       <div>
         <h1>Что беспокоит?</h1>
-        <p class="quiz-sub">Отметь всё, что актуально — по этому подберём активные компоненты.</p>
+        <p class="quiz-sub">Отметь то, что хочешь учесть при подборе ухода.</p>
       </div>
       <div class="options" id="concernOptions"></div>
     </div>
 
     <div class="quiz-footer">
-      <div class="selected-summary" id="summary"></div>
-      <button class="btn-primary" id="nextBtn" disabled>ДАЛЕЕ</button>
+      <p class="selected-summary" id="summary" aria-live="polite"></p>
+      <button class="btn-primary" id="nextBtn" type="button" disabled>Далее</button>
     </div>
-  </div>
+  </main>
 
-  <script src="js/api.js"></script>
+  <script src="js/api.js?v=84fc2696c2"></script>
   <script>
     let step = 1;
     const isEdit = new URLSearchParams(location.search).get("edit") === "1";
@@ -76,14 +66,14 @@
       const summary = document.getElementById("summary");
       if (step === 1) {
         btn.disabled = state.skin_types.length === 0;
-        btn.textContent = "ДАЛЕЕ";
+        btn.textContent = "Далее";
         const labels = state.skin_types
           .map(id => meta.skin_types.find(o => o.id === id)?.label)
           .filter(Boolean);
         summary.textContent = labels.length ? `Выбрано: ${labels.join(" + ")}` : "Выбери хотя бы один вариант";
       } else {
         btn.disabled = false;
-        btn.textContent = "К БЮДЖЕТУ";
+        btn.textContent = "К бюджету";
         summary.textContent = state.concerns.length
           ? `Отмечено: ${state.concerns.length}`
           : "Можно пропустить, если ничего не беспокоит";
@@ -105,30 +95,34 @@
       const list = state[listName];
       const idx = list.indexOf(id);
       if (idx >= 0) list.splice(idx, 1); else list.push(id);
-      el.classList.toggle("selected");
+      el.setAttribute("aria-pressed", String(el.classList.toggle("selected")));
       updateFooter();
     }
 
     api("/api/meta/options").then(data => {
       meta = data;
       document.getElementById("skinTypeOptions").innerHTML = data.skin_types.map(o => `
-        <div class="option-card" data-id="${o.id}">
-          <div><div class="opt-name">${o.label}</div><div class="opt-sub">${o.hint}</div></div>
-          <div class="tick">✓</div>
-        </div>`).join("");
+        <button class="option-card" type="button" data-id="${o.id}" aria-pressed="false">
+          <span><span class="opt-name">${o.label}</span><span class="opt-sub">${o.hint}</span></span>
+          <span class="tick" aria-hidden="true">✓</span>
+        </button>`).join("");
 
       document.getElementById("concernOptions").innerHTML = data.concerns.map(o => `
-        <div class="option-card" data-id="${o.id}">
-          <div class="opt-name">${o.label}</div>
-          <div class="tick">✓</div>
-        </div>`).join("");
+        <button class="option-card" type="button" data-id="${o.id}" aria-pressed="false">
+          <span class="opt-name">${o.label}</span>
+          <span class="tick" aria-hidden="true">✓</span>
+        </button>`).join("");
 
       document.querySelectorAll("#skinTypeOptions .option-card").forEach(el => {
-        if (state.skin_types.includes(el.dataset.id)) el.classList.add("selected");
+        const selected = state.skin_types.includes(el.dataset.id);
+        el.classList.toggle("selected", selected);
+        el.setAttribute("aria-pressed", String(selected));
         el.onclick = () => toggle("skin_types", el.dataset.id, el);
       });
       document.querySelectorAll("#concernOptions .option-card").forEach(el => {
-        if (state.concerns.includes(el.dataset.id)) el.classList.add("selected");
+        const selected = state.concerns.includes(el.dataset.id);
+        el.classList.toggle("selected", selected);
+        el.setAttribute("aria-pressed", String(selected));
         el.onclick = () => toggle("concerns", el.dataset.id, el);
       });
 

@@ -5,41 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080B12">
 <title>Ядро — календарь ухода</title>
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/editorial.css">
-<link rel="stylesheet" href="css/routine-pages.css">
+<link rel="stylesheet" href="css/style.css?v=b8abaf365a">
+<link rel="stylesheet" href="css/editorial.css?v=ffd57aa8a5">
+<link rel="stylesheet" href="css/routine-pages.css?v=6cf8e1a772">
 </head>
 <body class="editorial-page calendar-page">
 <div id="topbar" class="topbar"></div>
 <main class="container routine-main">
-  <header class="editorial-hero">
-    <p class="editorial-label"><span>04 /</span> Постоянство в деталях</p>
-    <h1>Уход в твоём ритме<span>.</span></h1>
-    <div class="hero-bottom"><p>Каждый день. Шаг за шагом.</p><span class="plan-origin" id="dateLabel">Твой календарь</span></div>
+  <header class="routine-page-header">
+    <div>
+      <h1>Календарь ухода</h1>
+      <p class="routine-period" id="dateLabel">Текущая неделя</p>
+    </div>
+    <a class="routine-link" href="plan.html">План ухода <span aria-hidden="true">↗</span></a>
   </header>
+
   <nav class="date-strip" id="dateStrip" aria-label="Выбрать день ухода"></nav>
-  <div class="routine-layout">
-    <aside class="routine-aside">
-      <p class="editorial-label">Прогресс выбранного блока</p>
-      <div class="calendar-aside-summary">
-        <div>
-          <p class="calendar-progress" id="progressVal" aria-live="polite">0 <span>/ 0</span></p>
-          <div class="calendar-meter" id="progressMeter" role="progressbar" aria-label="Выполнение ухода" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progressFill"></i></div>
-          <p class="routine-note" id="progressCaption">Загружаем твой уход…</p>
-        </div>
-        <p class="routine-note">Отмечай средства после нанесения. Твои отметки сохранятся, даже если закрыть страницу.</p>
-      </div>
-      <a class="routine-link" href="plan.html">Посмотреть план ухода <span aria-hidden="true">↗</span></a>
-    </aside>
-    <section aria-labelledby="dateTitle">
-      <div class="routine-section-head"><h2 id="dateTitle">Сегодня</h2><span class="editorial-label" id="blockLabel">Утренний уход</span></div>
+
+  <section class="calendar-layout" aria-labelledby="dateTitle">
+    <div class="calendar-controls">
+      <h2 id="dateTitle">Сегодня</h2>
       <div class="segmented" id="todTabs" role="group" aria-label="Время ухода"></div>
+    </div>
+    <div class="calendar-summary">
+      <div class="calendar-summary-head">
+        <p class="routine-label" id="blockLabel">Утренний уход</p>
+        <p class="calendar-progress" id="progressVal" aria-live="polite">0 <span>/ 0</span></p>
+      </div>
+      <div class="calendar-meter" id="progressMeter" role="progressbar" aria-label="Выполнение ухода" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progressFill"></i></div>
+      <p class="routine-note" id="progressCaption">Загружаем уход…</p>
+    </div>
+    <div class="calendar-checklist">
       <p class="routine-error" id="calendarError" role="alert"></p>
       <div id="checklist" aria-busy="true"><p class="routine-note">Загружаем средства…</p></div>
-    </section>
-  </div>
+    </div>
+  </section>
 </main>
-<script src="js/api.js"></script>
+<script src="js/api.js?v=84fc2696c2"></script>
 <script src="js/calendar.js"></script>
 </body>
 </html>

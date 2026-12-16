@@ -4,42 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ядро — бюджет</title>
-<link rel="stylesheet" href="css/style.css">
-<style>
-  body{padding-bottom:0;}
-  .quiz-sub{color:var(--text-muted); font-size:14px; margin-top:6px;}
-  .budget-card{
-    padding:28px 24px; border-radius:var(--r-xl);
-    background:linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015));
-    border:1px solid var(--border);
-    box-shadow:var(--shadow-md);
-    display:flex; flex-direction:column; gap:22px;
-  }
-  .quiz-footer{margin-top:auto; padding-top:24px; display:flex; flex-direction:column; gap:12px;}
-</style>
+<link rel="stylesheet" href="css/style.css?v=b8abaf365a">
+<link rel="stylesheet" href="css/onboarding.css?v=8aefd838de">
 </head>
-<body>
-  <div class="quiz-shell">
+<body class="onboarding-page">
+  <main class="quiz-shell">
     <div class="quiz-head">
-      <button class="icon-btn" id="backBtn"></button>
+      <button class="icon-btn" id="backBtn" type="button" aria-label="Назад"></button>
       <span class="step-label">Финальный шаг</span>
-      <span style="width:42px"></span>
+      <span aria-hidden="true"></span>
     </div>
-    <div class="progress-track"><div class="progress-fill" style="width:100%"></div></div>
+    <div class="progress-track" aria-hidden="true"><div class="progress-fill" style="width:100%"></div></div>
 
     <div>
-      <h1>Сколько готов тратить в месяц?</h1>
-      <p class="quiz-sub">Учитываем расход средств и то, как часто их придётся докупать.</p>
+      <h1>Бюджет на уход</h1>
+      <p class="quiz-sub">Выбери сумму, в которую должен уложиться набор средств.</p>
     </div>
 
     <div class="budget-card">
       <div class="budget-display">
         <span id="budgetVal">4 500</span> ₽
-        <span class="budget-unit">в месяц на весь уход</span>
+        <span class="budget-unit">в месяц</span>
       </div>
 
       <div>
-        <input type="range" id="budgetSlider" min="1000" max="20000" step="100" value="4500">
+        <input type="range" id="budgetSlider" aria-label="Бюджет в рублях" min="1000" max="20000" step="100" value="4500">
         <div class="slider-minmax"><span>1 000 ₽</span><span>20 000 ₽</span></div>
       </div>
     </div>
@@ -50,12 +39,12 @@
     </div>
 
     <div class="quiz-footer">
-      <p class="error-text" id="err" style="display:none;"></p>
-      <button class="btn-primary" id="submitBtn">СОБРАТЬ ПЛАН</button>
+      <p class="error-text" id="err" role="alert" style="display:none;"></p>
+      <button class="btn-primary" id="submitBtn" type="button">Собрать план</button>
     </div>
-  </div>
+  </main>
 
-  <script src="js/api.js"></script>
+  <script src="js/api.js?v=84fc2696c2"></script>
   <script>
     const slider = document.getElementById("budgetSlider");
     const budgetVal = document.getElementById("budgetVal");
@@ -67,7 +56,7 @@
 
     if (isEdit) {
       document.querySelector(".step-label").textContent = "Изменение бюджета";
-      document.getElementById("submitBtn").textContent = "СОХРАНИТЬ И ПЕРЕСОБРАТЬ ПЛАН";
+      document.getElementById("submitBtn").textContent = "Сохранить бюджет";
     }
 
     function paintSlider(v) {
@@ -104,7 +93,7 @@
       const btn = document.getElementById("submitBtn");
       const err = document.getElementById("err");
       const original = btn.textContent;
-      btn.disabled = true; btn.textContent = "ПЕРЕСОБИРАЕМ ПЛАН...";
+      btn.disabled = true; btn.textContent = "Собираем план…";
       err.style.display = "none";
       try {
         const budget = Number(slider.value);

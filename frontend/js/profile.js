@@ -14,31 +14,29 @@ function renderProfile(p) {
   document.getElementById("heroBudget").textContent = Number(p.budget_month).toLocaleString("ru-RU");
   const skin = p.skin_types.map(s => `<span class="skin-type">${escapeProfileText(SKIN_TYPE_LABELS[s] || s)}</span>`).join("");
   const concerns = p.concerns.length
-    ? p.concerns.map((c, i) => `<li><span>${String(i + 1).padStart(2, "0")}</span><span>${escapeProfileText(CONCERN_LABELS[c] || c)}</span></li>`).join("")
-    : `<li><span>—</span><span>Особые потребности не отмечены</span></li>`;
+    ? p.concerns.map(c => `<li>${escapeProfileText(CONCERN_LABELS[c] || c)}</li>`).join("")
+    : `<li>Ничего не отмечено</li>`;
   root.innerHTML = `
     <div class="profile-layout">
-      <section aria-labelledby="skinHeading">
-        <h2 class="section-heading" id="skinHeading"><span>Кожа и потребности</span><span class="section-index">01</span></h2>
-        <p class="skin-heading">У каждого ухода<br>своя отправная точка.</p>
+      <section class="profile-panel" aria-labelledby="skinHeading">
+        <h2 id="skinHeading">Кожа и потребности</h2>
+        <span class="profile-label">Типы кожи</span>
         <div class="skin-types">${skin}</div>
-        <span class="profile-label concerns-label">На что обращаем внимание</span>
+        <span class="profile-label concerns-label">Что беспокоит</span>
         <ul class="concern-list">${concerns}</ul>
-        <p class="profile-note">Подбор опирается на твои ответы. Если ощущения или потребности изменились, обнови профиль.</p>
-        <button type="button" class="profile-action primary-action" id="redoQuiz"><span>Обновить ответы опросника</span><span aria-hidden="true">↗</span></button>
-        <button type="button" class="profile-action" id="editBudget"><span>Изменить бюджет</span><span aria-hidden="true">↗</span></button>
-      </section>
-      <section aria-labelledby="routineHeading">
-        <h2 class="section-heading" id="routineHeading"><span>Ежедневный уход</span><span class="section-index">02</span></h2>
-        <div class="routine-card">
-          <p class="routine-caption">Утро / Вечер</p>
-          <h3>Небольшие шаги.<br>Твой привычный ритм.</h3>
-          <p>Средства и порядок нанесения уже в плане. Отмечай выполненный уход в календаре.</p>
-          <a class="profile-action" href="plan.html"><span>Открыть мой план</span><span aria-hidden="true">↗</span></a>
+        <div class="profile-actions">
+          <button type="button" class="profile-action primary-action" id="redoQuiz">Обновить ответы</button>
+          <button type="button" class="profile-action" id="editBudget">Изменить бюджет</button>
         </div>
-        <a class="routine-link" href="calendar.html"><span>Календарь ухода</span><span aria-hidden="true">↗</span></a>
-        <a class="routine-link" href="catalog.html"><span>Найти средство в каталоге</span><span aria-hidden="true">↗</span></a>
-        <p class="profile-note">При обновлении ответов план пересоберётся. Избранное, переписка и отметки в календаре сохранятся.</p>
+        <p class="profile-note">После изменения ответов или бюджета план обновится. Избранное, переписка и отметки сохранятся.</p>
+      </section>
+      <section class="profile-panel" aria-labelledby="routineHeading">
+        <h2 id="routineHeading">Уход</h2>
+        <ul class="profile-links">
+          <li><a class="profile-link" href="plan.html"><span class="profile-link-icon" aria-hidden="true">${svg("plan", 19)}</span><span>План ухода</span><span class="profile-link-arrow" aria-hidden="true">›</span></a></li>
+          <li><a class="profile-link" href="calendar.html"><span class="profile-link-icon" aria-hidden="true">${svg("calendar", 19)}</span><span>Календарь ухода</span><span class="profile-link-arrow" aria-hidden="true">›</span></a></li>
+          <li><a class="profile-link" href="catalog.html"><span class="profile-link-icon" aria-hidden="true">${svg("catalog", 19)}</span><span>Каталог средств</span><span class="profile-link-arrow" aria-hidden="true">›</span></a></li>
+        </ul>
       </section>
     </div>
     ${p.is_owner ? renderOwnerPanel(p) : ""}`;
@@ -71,7 +69,7 @@ function renderProfile(p) {
 
 function renderOwnerPanel(p) {
   return `<details class="owner-panel" id="ownerPanel">
-    <summary><span class="owner-badge">Только тебе</span><span>Статистика и состояние сервиса</span></summary>
+    <summary><span>Статистика и состояние сервиса</span><span class="owner-badge">Только владельцу</span></summary>
     <div class="owner-body">
       <div class="owner-stats">
         <div class="owner-stat"><b>${Number(p.stats.plan_items)}</b><span>средств в плане</span></div>

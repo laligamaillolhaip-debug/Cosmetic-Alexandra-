@@ -107,7 +107,7 @@ function renderNav(active) {
   const el = document.getElementById("appnav");
   if (!el) return;
   el.innerHTML = NAV_ITEMS.map(item => `
-    <a class="nav-item ${item.href === active ? "active" : ""}" href="${item.href}">
+    <a class="nav-item ${item.href === active ? "active" : ""}" href="${item.href}"${item.href === active ? ' aria-current="page"' : ""}>
       ${svg(item.icon, 21)}<span>${item.label}</span>
     </a>`).join("");
 }
@@ -122,8 +122,8 @@ function renderTopbar(activeHref) {
     </a>
     <div class="topbar-right">
       ${budget ? `<span class="topbar-budget">${budget.toLocaleString("ru-RU")} ₽/мес</span>` : ""}
-      <nav id="appnav" class="appnav"></nav>
-      <button class="icon-btn" id="logoutBtn" title="Выйти из аккаунта">${svg("logout", 18)}</button>
+      <nav id="appnav" class="appnav" aria-label="Разделы Ядра"></nav>
+      <button class="icon-btn topbar-logout" type="button" id="logoutBtn" aria-label="Выйти из аккаунта" title="Выйти из аккаунта">${svg("logout", 18)}</button>
     </div>`;
   renderNav(activeHref);
   const out = document.getElementById("logoutBtn");

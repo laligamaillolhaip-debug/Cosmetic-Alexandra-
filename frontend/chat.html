@@ -4,52 +4,60 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080B12">
-<title>Ядро — диалог об уходе</title>
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/editorial.css">
-<link rel="stylesheet" href="css/routine-pages.css">
+<title>Ядро — чат об уходе</title>
+<link rel="stylesheet" href="css/style.css?v=b8abaf365a">
+<link rel="stylesheet" href="css/editorial.css?v=ffd57aa8a5">
+<link rel="stylesheet" href="css/routine-pages.css?v=6cf8e1a772">
 </head>
 <body class="editorial-page chat-page">
 <div id="topbar" class="topbar"></div>
 <main class="container routine-main">
-  <header class="editorial-hero">
-    <p class="editorial-label"><span>05 /</span> Осознанный уход</p>
-    <h1>Разберёмся вместе<span>.</span></h1>
-    <div class="hero-bottom"><p>О твоей коже, средствах и ежедневном уходе.</p><span class="plan-origin">Личный диалог</span></div>
+  <header class="routine-page-header">
+    <div>
+      <h1>Чат об уходе</h1>
+      <p>Спроси о средствах или порядке их нанесения.</p>
+    </div>
   </header>
-  <div class="routine-layout chat-layout">
-    <aside class="routine-aside chat-aside">
-      <section class="chat-context" aria-labelledby="contextTitle">
-        <h2 class="editorial-label" id="contextTitle">В контексте твоего ухода</h2>
-        <p><strong id="skinContext">Твоя анкета</strong></p>
-        <p>Бюджет: <strong id="budgetContext">—</strong></p>
-        <p class="routine-note">Ассистент учитывает ответы анкеты и средства из сохранённого плана.</p>
-      </section>
-      <section aria-labelledby="suggestTitle">
-        <h2 class="editorial-label" id="suggestTitle">С чего начать</h2>
-        <div class="chat-prompts" id="suggestRow"></div>
-      </section>
-      <a class="routine-link" href="plan.html">Перейти к подбору средств <span aria-hidden="true">↗</span></a>
-    </aside>
-    <section aria-labelledby="chatTitle">
+
+  <div class="chat-layout">
+    <section class="chat-thread" aria-labelledby="chatTitle">
       <div class="chat-panel">
-        <header class="chat-panel-head"><h2 id="chatTitle">Твой ассистент</h2><span id="chatStatus" role="status">Загружаем историю</span></header>
+        <header class="chat-panel-head">
+          <h2 id="chatTitle">Переписка</h2>
+          <span id="chatStatus" role="status">Загружаем историю</span>
+        </header>
         <div id="chatArea" class="chat-area" role="log" aria-label="Переписка с ассистентом" aria-live="polite"></div>
+        <details class="chat-suggestions">
+          <summary>Примеры вопросов</summary>
+          <div class="chat-prompts" id="suggestRow"></div>
+        </details>
         <form id="chatForm" class="chat-composer">
-          <label for="chatInput" class="editorial-label">Твой вопрос</label>
+          <label for="chatInput" class="routine-label">Твой вопрос</label>
           <div class="chat-input-row">
-            <textarea id="chatInput" rows="2" maxlength="1000" placeholder="Что хочешь узнать об уходе?" required></textarea>
+            <textarea id="chatInput" rows="2" maxlength="1000" placeholder="Напиши вопрос" required></textarea>
             <button class="send-btn" id="sendBtn" type="submit" aria-label="Отправить сообщение" disabled></button>
           </div>
-          <div class="composer-foot"><span>Enter — отправить · Shift + Enter — новая строка</span><span id="charCount">0 / 1000</span></div>
+          <div class="composer-foot">
+            <span class="composer-shortcuts">Enter отправляет вопрос, Shift + Enter добавляет строку</span>
+            <span id="charCount">0 / 1000</span>
+          </div>
           <p class="routine-error" id="chatError" role="alert"></p>
         </form>
       </div>
-      <p class="chat-disclaimer">Ассистент помогает разобраться в косметическом уходе. При выраженных проблемах кожи обратись к дерматологу. Изменить набор средств можно на странице плана.</p>
+      <p class="chat-disclaimer">Ассистент помогает разобраться в косметическом уходе. При выраженных проблемах кожи обратись к дерматологу.</p>
     </section>
+    <aside class="chat-context" aria-labelledby="contextTitle">
+      <h2 id="contextTitle">Твой план</h2>
+      <dl>
+        <div><dt>Тип кожи</dt><dd id="skinContext">Загружаем анкету…</dd></div>
+        <div><dt>Бюджет</dt><dd id="budgetContext">—</dd></div>
+      </dl>
+      <p class="routine-note">Ассистент учитывает ответы анкеты и средства из плана.</p>
+      <a class="routine-link" href="plan.html">Открыть план <span aria-hidden="true">↗</span></a>
+    </aside>
   </div>
 </main>
-<script src="js/api.js"></script>
+<script src="js/api.js?v=84fc2696c2"></script>
 <script src="js/chat.js"></script>
 </body>
 </html>

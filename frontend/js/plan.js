@@ -5,17 +5,19 @@
 
     renderTopbar("plan.html");
 
-    document.getElementById("favTitle").innerHTML = svg("heart", 18) + "Избранное";
-
-    document.getElementById("todTabs").innerHTML = `
-      <button class="seg active" data-tod="morning">${svg("sun", 16)}Утро</button>
-      <button class="seg" data-tod="evening">${svg("moon", 16)}Вечер</button>`;
-    document.querySelectorAll(".seg").forEach(btn => btn.onclick = () => setTod(btn.dataset.tod));
+    const todTabs = document.getElementById("todTabs");
+    todTabs.innerHTML = `
+      <button class="seg active" type="button" aria-pressed="true" data-tod="morning">${svg("sun", 16)}Утро</button>
+      <button class="seg" type="button" aria-pressed="false" data-tod="evening">${svg("moon", 16)}Вечер</button>`;
+    todTabs.querySelectorAll(".seg").forEach(btn => btn.onclick = () => setTod(btn.dataset.tod));
 
     function setTod(tod) {
       currentTod = tod;
-      document.querySelectorAll(".seg").forEach(s => s.classList.toggle("active", s.dataset.tod === tod));
-      renderPlan();
+      todTabs.querySelectorAll(".seg").forEach(button => {
+        const selected = button.dataset.tod === tod;
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
     }
 
     function renderPlan() {
@@ -24,8 +26,8 @@
       body.innerHTML = `<div class="routine-columns">${["morning", "evening"].map(tod => {
         const items = planData.plan[tod];
         const morning = tod === "morning";
-        return `<section class="routine ${tod === currentTod ? "is-selected" : ""}">
-          <header class="routine-heading"><div><span class="editorial-label">${morning ? "01 / Начало дня" : "02 / Завершение дня"}</span><h2>${morning ? "Утро" : "Вечер"}<span aria-hidden="true">${svg(morning ? "sun" : "moon", 24)}</span></h2></div><span class="routine-count">${items.length} шаг.</span></header>
+        return `<section class="routine" id="routine-${tod}" aria-labelledby="heading-${tod}">
+          <header class="routine-heading"><h2 id="heading-${tod}"><span aria-hidden="true">${svg(morning ? "sun" : "moon", 22)}</span>${morning ? "Утро" : "Вечер"}</h2><span class="routine-count">Шагов: ${items.length}</span></header>
           <div class="plan-column" data-drop-list data-tod="${tod}">${items.length ? items.map((item, i) => planItemHtml(item, i + 1)).join("") : '<div class="empty-state">Пока нет средств. Добавь из каталога или подбери с ИИ.</div>'}</div>
         </section>`;
       }).join("")}</div>`;
@@ -44,9 +46,10 @@
       const p = item.product;
       return `
         <div class="plan-item" data-draggable="plan" data-item-id="${item.item_id}">
-          <span class="drag-handle" data-drag-handle title="Перетащить">${svg("grip", 17)}</span>
-          <span class="step-num">${num}</span>
-          <div class="thumb sm">${svg(p.icon, 24)}</div>
+          <div class="plan-order">
+            <span class="drag-handle" data-drag-handle title="Перетащить">${svg("grip", 17)}</span>
+            <span class="step-num">${num}</span>
+          </div>
           <div class="product-info">
             <a class="product-name" href="product.html?id=${p.id}">${escapePlanText(p.name)}</a>
             <div class="product-brand">${escapePlanText(p.brand)} · ${escapePlanText(item.category_label)}</div>
@@ -54,16 +57,17 @@
           </div>
           <div class="plan-actions">
             ${priceHtml(item.price)}
-            <button class="mini-btn" data-remove-item="${item.item_id}" title="Убрать из плана">${svg("close", 15)}</button>
+            <button class="mini-btn" type="button" data-remove-item="${item.item_id}" aria-label="Убрать из плана" title="Убрать из плана">${svg("close", 15)}</button>
           </div>
         </div>`;
     }
 
     function renderFavorites() {
       const list = document.getElementById("favList");
-      document.getElementById("favCount").textContent = favData.length ? `${favData.length} шт.` : "";
+      document.getElementById("favCount").textContent = favData.length ? String(favData.length) : "";
+      document.getElementById("favoriteTarget").hidden = !favData.length;
       if (!favData.length) {
-        list.innerHTML = `<div class="fav-empty">Пока ничего не добавлено.<br>Жми на сердечко в каталоге — средства появятся здесь.</div>`;
+        list.innerHTML = `<div class="fav-empty">Сохрани понравившиеся средства в <a href="catalog.html">каталоге</a>, чтобы добавить их в план.</div>`;
         return;
       }
       list.innerHTML = favData.map(({ product, price }) => `
@@ -71,10 +75,10 @@
           <span class="drag-handle" data-drag-handle title="Перетащить в план">${svg("grip", 16)}</span>
           <div class="thumb sm" style="width:40px;height:40px;">${svg(product.icon, 20)}</div>
           <div style="flex:1; min-width:0;">
-            <div class="fav-name">${product.name}</div>
+            <div class="fav-name">${escapePlanText(product.name)}</div>
             <div class="fav-price">${price ? fmtPrice(price.price) : "—"}</div>
           </div>
-          <button class="mini-btn add" data-add="${product.id}" title="Добавить в план">${svg("plus", 15)}</button>
+          <button class="mini-btn add" type="button" data-add="${product.id}" aria-label="Добавить в план" title="Добавить в план">${svg("plus", 15)}</button>
         </div>`).join("");
 
       list.querySelectorAll("[data-add]").forEach(btn => {
@@ -106,15 +110,19 @@
       const { spent, budget } = planData;
       document.getElementById("spentVal").textContent = fmtPrice(spent);
       document.getElementById("budgetOf").textContent = `из ${fmtPrice(budget)}`;
-      document.getElementById("budgetMeter").style.width = Math.min(100, (spent / budget) * 100) + "%";
+      const meter = document.getElementById("budgetMeter");
+      meter.max = budget;
+      meter.value = Math.min(spent, budget);
       const left = budget - spent;
-      document.getElementById("budgetLeft").textContent =
-        left >= 0 ? `осталось ${fmtPrice(left)}` : `перерасход ${fmtPrice(-left)}`;
-      document.getElementById("budgetLeft").style.color = left >= 0 ? "var(--success)" : "var(--warning)";
+      const budgetLeft = document.getElementById("budgetLeft");
+      budgetLeft.textContent = left >= 0 ? `Осталось ${fmtPrice(left)}` : `Сверх бюджета ${fmtPrice(-left)}`;
+      budgetLeft.classList.toggle("over-budget", left < 0);
       Store.setBudget(budget);
       const source = planData.profile.plan_source;
       document.getElementById("planOrigin").textContent = source === "ai" ? "Подобрано с ИИ" : source === "edited" ? "С твоими изменениями" : "Базовый подбор";
-      document.getElementById("planSummary").textContent = planData.profile.plan_summary || "Два блока на каждый день. Меняй порядок и добавляй подходящие средства из избранного.";
+      const summary = document.getElementById("planSummary");
+      summary.textContent = planData.profile.plan_summary || "";
+      summary.hidden = !summary.textContent;
       renderPlan();
     }
 
@@ -126,9 +134,14 @@
     }
 
     loadPlan().then(loadPendingDraft).catch(err => {
-      document.getElementById("planBody").innerHTML = `<p class="error-text">${err.message}</p>`;
+      const error = document.createElement("p");
+      error.className = "error-text";
+      error.textContent = err.message;
+      document.getElementById("planBody").replaceChildren(error);
     });
-    loadFavorites();
+    loadFavorites().catch(err => {
+      document.getElementById("favList").textContent = err.message;
+    });
 
 
 function escapePlanText(value) {
@@ -147,7 +160,7 @@ document.getElementById("generatePlan").onclick = async () => {
   const stop = showThinking(document.getElementById("plannerStatus"), "ИИ выбирает средства на утро и вечер");
   try {
     draft = await api(`/api/plan/${profileId}/ai-draft`, {method:"POST"});
-    stop(); setPlannerMessage("Предложение готово. Посмотри оба блока перед применением.");
+    stop(); setPlannerMessage("Предложение готово. План обновится после подтверждения.");
     showDraft(draft);
   } catch(err) { stop(); setPlannerMessage(err.message, true); }
   finally { button.disabled = false; }
@@ -185,7 +198,7 @@ async function loadPendingDraft() {
     const response = await api(`/api/plan/${profileId}/ai-draft`);
     if (response.draft) {
       showDraft(response.draft);
-      setPlannerMessage("Предложение готово. Посмотри оба блока перед применением.");
+      setPlannerMessage("Предложение готово. План обновится после подтверждения.");
     }
   } catch { /* текущий сохранённый план доступен и без черновика */ }
 }

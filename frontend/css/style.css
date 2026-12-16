@@ -15,7 +15,7 @@
 
   --text:#F1F5FA;
   --text-muted:#96A3B6;
-  --text-faint:#68758A;
+  --text-faint:#8997AB;
 
   --accent:#3B9EFF;
   --accent-2:#22D3EE;
@@ -127,7 +127,7 @@ button{font-family:inherit; cursor:pointer;}
 .wordmark .mark{
   width:30px; height:30px; border-radius:10px;
   background:var(--gradient);
-  box-shadow:var(--shadow-accent);
+  box-shadow:0 2px 12px rgba(59,158,255,.2);
   display:flex; align-items:center; justify-content:center;
   font-weight:800; font-size:15px; color:#04121F;
 }
@@ -142,47 +142,45 @@ button{font-family:inherit; cursor:pointer;}
 /* ============ навигация ============ */
 .appnav{
   display:flex; align-items:center; gap:4px;
-  position:fixed; left:14px; right:14px; bottom:14px;
+  position:fixed; left:0; right:0; bottom:0;
   height:var(--nav-h);
-  padding:8px;
-  background:rgba(18,25,38,0.88);
-  backdrop-filter:blur(20px);
-  -webkit-backdrop-filter:blur(20px);
-  border:1px solid var(--border);
-  border-radius:var(--r-xl);
-  box-shadow:var(--shadow-lg);
+  padding:7px max(8px, env(safe-area-inset-right)) max(7px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background:#101723;
+  border-top:1px solid var(--border-strong);
   z-index:50;
   justify-content:space-around;
 }
 .nav-item{
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
   flex:1; height:100%;
-  color:var(--text-faint); font-size:10.5px; font-weight:600;
-  border-radius:var(--r-md);
+  color:var(--text-muted); font-size:12px; font-weight:700;
+  min-width:0;
+  border-radius:var(--r-xs);
   transition:color .2s var(--ease), background .2s var(--ease);
 }
 .nav-item svg{width:21px; height:21px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;}
 .nav-item.active{color:var(--accent); background:var(--accent-soft);}
-.nav-item:not(.active):hover{color:var(--text-muted);}
+.nav-item:not(.active):hover{color:var(--text); background:rgba(255,255,255,.04);}
 
 /* пять пунктов должны помещаться на узком экране */
 @media (max-width:420px){
-  .appnav{left:10px; right:10px; padding:6px; gap:0;}
-  .nav-item{font-size:9.5px; gap:3px; padding:6px 2px;}
+  .appnav{gap:0;}
+  .nav-item{font-size:11px; gap:3px; padding:6px 2px;}
   .nav-item svg{width:19px; height:19px;}
 }
 
 @media (min-width:900px){
   body{padding-bottom:40px;}
   .appnav{
-    position:static; height:auto; padding:5px;
-    background:rgba(255,255,255,0.04);
-    border-radius:var(--r-full);
+    position:static; height:auto; padding:3px;
+    background:var(--bg-2);
+    border:1px solid var(--border);
+    border-radius:var(--r-sm);
     box-shadow:none; gap:2px; justify-content:flex-start;
   }
   .nav-item{
     flex-direction:row; flex:0 0 auto; gap:7px;
-    padding:9px 16px; font-size:13px; border-radius:var(--r-full);
+    padding:9px 14px; font-size:13px; border-radius:var(--r-xs);
   }
   .nav-item svg{width:17px; height:17px;}
 }
@@ -235,6 +233,7 @@ button{font-family:inherit; cursor:pointer;}
   border-radius:var(--r-full); color:var(--text-muted);
   transition:all .18s var(--ease);
 }
+.topbar-logout{width:44px; height:44px;}
 .icon-btn:hover{color:var(--text); border-color:var(--border-strong); background:rgba(255,255,255,0.08);}
 .icon-btn svg{width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
 .icon-btn.fav-active{color:var(--danger); border-color:rgba(248,113,113,0.4); background:rgba(248,113,113,0.12);}

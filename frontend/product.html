@@ -3,109 +3,140 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ядро — товар</title>
-<link rel="stylesheet" href="css/style.css">
-<style>
-  .product-page{max-width:680px; margin:0 auto; padding:20px 22px 40px; display:flex; flex-direction:column; gap:24px;}
-  #content{display:flex; flex-direction:column; gap:26px;}
-  .product-head{display:flex; align-items:center; justify-content:space-between; gap:12px;}
-  .hero-visual{
-    height:230px; border-radius:var(--r-xl);
-    background:
-      radial-gradient(420px 220px at 50% 0%, rgba(59,158,255,0.22), transparent 70%),
-      linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015));
-    border:1px solid var(--border);
-    display:flex; align-items:center; justify-content:center;
-    color:var(--accent);
-  }
-  .title-row{display:flex; align-items:flex-start; justify-content:space-between; gap:16px;}
-  .actives-row{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
-  .cta-stack{display:flex; flex-direction:column; gap:11px;}
-</style>
+<title>Ядро — средство</title>
+<link rel="stylesheet" href="css/style.css?v=b8abaf365a">
+<link rel="stylesheet" href="css/catalog.css?v=9657f2c9b1">
 </head>
-<body>
-  <div class="product-page">
+<body class="product-detail-page">
+  <div id="topbar" class="topbar"></div>
+
+  <main class="container product-page">
     <div class="product-head">
-      <button class="icon-btn" id="backBtn"></button>
-      <button class="icon-btn" id="favBtn" title="В избранное"></button>
+      <button type="button" class="catalog-back" id="backBtn"></button>
     </div>
-    <div id="content" class="loading">Загрузка...</div>
-  </div>
+    <div id="content" class="loading" aria-busy="true">Загрузка...</div>
+  </main>
 
-  <nav id="appnav" class="appnav"></nav>
-
-  <script src="js/api.js"></script>
+  <script src="js/api.js?v=84fc2696c2"></script>
   <script>
     const profileId = requireProfile();
-    renderNav("catalog.html");
+    renderTopbar("catalog.html");
     const productId = new URLSearchParams(location.search).get("id");
-
-    document.getElementById("backBtn").innerHTML = svg("back", 19);
-    document.getElementById("backBtn").onclick = () => history.back();
-
-    const favBtn = document.getElementById("favBtn");
-    favBtn.innerHTML = svg("heart", 19);
-    favBtn.onclick = async () => {
-      const active = await Favorites.toggle(profileId, productId);
-      favBtn.classList.toggle("fav-active", active);
+    const content = document.getElementById("content");
+    const backBtn = document.getElementById("backBtn");
+    backBtn.innerHTML = svg("back", 18) + "<span>Назад</span>";
+    backBtn.onclick = () => {
+      if (document.referrer.startsWith(location.origin + "/")) history.back();
+      else location.href = "catalog.html";
     };
 
+    const sourceLabels = {
+      "src-live": "С сайта магазина",
+      "src-feed": "Передана магазином",
+      "src-seed": "Ориентировочная",
+    };
+
+    function escapeText(value) {
+      return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    }
+
+    function shopLink(price) {
+      const name = escapeText(price.shop_name);
+      if (price.url && /^https?:\/\//i.test(price.url)) {
+        return `<a href="${escapeText(price.url)}" target="_blank" rel="noopener nofollow">${name}</a>`;
+      }
+      return `<span>${name}</span>`;
+    }
+
     function render({ product: p, prices, category_label }) {
-      document.getElementById("content").classList.remove("loading");
-      document.getElementById("content").innerHTML = `
-        <div class="hero-visual">${svg(p.icon, 76)}</div>
-
-        <div class="title-row">
-          <div>
-            <span class="eyebrow">${category_label}</span>
-            <h1 style="font-size:24px; margin-top:8px;">${p.name}</h1>
-            <div class="product-brand" style="font-size:13.5px; margin-top:6px;">${p.brand} · ${p.volume_ml} мл</div>
+      content.classList.remove("loading");
+      content.setAttribute("aria-busy", "false");
+      content.innerHTML = `
+        <header class="product-detail-heading">
+          <span class="thumb product-illustration" aria-hidden="true">${svg(p.icon, 36)}</span>
+          <div class="product-title">
+            <span class="catalog-category">${escapeText(category_label)}</span>
+            <h1>${escapeText(p.name)}</h1>
+            <p class="product-brand">${escapeText(p.brand)}${p.volume_ml ? ` · ${escapeText(p.volume_ml)} мл` : ""}</p>
           </div>
-        </div>
+          <button type="button" class="icon-btn product-favorite" id="favBtn" aria-label="В избранное" title="В избранное">${svg("heart", 19)}</button>
+        </header>
 
-        <div>
-          <div class="section-title"><h3>Цена по магазинам</h3><span>${prices.length} источника</span></div>
-          <div class="compare-table">
-            ${prices.map((pr, i) => `
-              <div class="compare-row ${i === 0 ? "best" : ""}">
-                <span class="compare-shop">
-                  ${pr.url ? `<a href="${pr.url}" target="_blank" rel="noopener nofollow">${pr.shop_name}</a>` : pr.shop_name}
-                  ${i === 0 ? '<span class="best-tag">выгоднее</span>' : ""}
-                  ${sourceTag(pr)}
-                </span>
-                <span class="compare-price ${sourceInfo(pr).cls}" title="${sourceInfo(pr).title}">${fmtPrice(pr.price)}</span>
-              </div>`).join("")}
-          </div>
-        </div>
+        <div class="product-detail-grid">
+          <section class="product-prices" aria-labelledby="priceHeading">
+            <h2 id="priceHeading">Цены в магазинах</h2>
+            ${prices.length ? `
+              <div class="compare-table">
+                ${prices.map((pr, i) => {
+                  const source = sourceInfo(pr);
+                  return `
+                    <div class="compare-row ${i === 0 ? "best" : ""}">
+                      <div class="compare-shop">
+                        ${shopLink(pr)}
+                        <span class="catalog-price-source">${sourceLabels[source.cls]}</span>
+                      </div>
+                      <span class="compare-price ${source.cls}" title="${source.title}">${fmtPrice(pr.price)}</span>
+                    </div>`;
+                }).join("")}
+              </div>` : '<p class="empty-state">Пока нет цен по магазинам.</p>'}
+          </section>
 
-        <div>
-          <div class="section-title"><h3>Состав и действие</h3></div>
-          <div class="actives-row">
-            ${p.actives.map(a => `<span class="ingredient-tag">${a.name}</span>`).join("")}
-          </div>
-          <p style="font-size:14px; color:var(--text-muted); line-height:1.65;">${p.description}</p>
-        </div>
+          <aside class="product-actions" aria-labelledby="addHeading">
+            <h2 id="addHeading">Добавить в план</h2>
+            <div class="product-plan-buttons">
+              <button type="button" class="btn-primary" data-add-tod="morning">В утренний план</button>
+              <button type="button" class="btn-primary" data-add-tod="evening">В вечерний план</button>
+            </div>
+            <p id="productStatus" class="product-status" role="status"></p>
+            <button type="button" class="btn-ghost" id="askAiBtn">${svg("sparkle", 17)}Спросить ИИ о средстве</button>
+            <div id="aiSlot" role="status"></div>
+          </aside>
 
-        <div id="aiSlot"></div>
-
-        <div class="cta-stack">
-          <button class="btn-ghost" id="askAiBtn">${svg("sparkle", 17)}Спросить ИИ: нужен ли мне этот продукт?</button>
-          <div style="display:flex; gap:11px;">
-            <button class="btn-primary" data-add-tod="morning">В утренний план</button>
-            <button class="btn-primary" data-add-tod="evening">В вечерний план</button>
-          </div>
+          <section class="product-ingredients" aria-labelledby="ingredientsHeading">
+            <h2 id="ingredientsHeading">Состав и действие</h2>
+            ${p.actives.length ? `<div class="actives-row">${p.actives.map(a =>
+              `<span class="ingredient-tag">${escapeText(a.name)}</span>`).join("")}</div>` : ""}
+            <p class="product-description">${escapeText(p.description)}</p>
+          </section>
         </div>`;
+
+      const status = document.getElementById("productStatus");
+      const favBtn = document.getElementById("favBtn");
+      const syncFavorite = active => {
+        favBtn.classList.toggle("fav-active", active);
+        favBtn.setAttribute("aria-pressed", String(active));
+      };
+      syncFavorite(Favorites.has(productId));
+      favBtn.onclick = async () => {
+        favBtn.disabled = true;
+        status.textContent = "";
+        try {
+          syncFavorite(await Favorites.toggle(profileId, productId));
+        } catch {
+          status.textContent = "Не удалось обновить избранное. Попробуй ещё раз.";
+        } finally {
+          favBtn.disabled = false;
+        }
+      };
 
       document.querySelectorAll("[data-add-tod]").forEach(btn => {
         btn.onclick = async () => {
           const original = btn.textContent;
           btn.disabled = true;
-          await api(`/api/plan/${profileId}/items`, {
-            method: "POST",
-            body: JSON.stringify({ product_id: productId, time_of_day: btn.dataset.addTod }),
-          });
-          btn.textContent = "Добавлено ✓";
-          setTimeout(() => { btn.textContent = original; btn.disabled = false; }, 1600);
+          status.textContent = "";
+          try {
+            await api(`/api/plan/${profileId}/items`, {
+              method: "POST",
+              body: JSON.stringify({ product_id: productId, time_of_day: btn.dataset.addTod }),
+            });
+            btn.textContent = "Добавлено";
+            status.textContent = btn.dataset.addTod === "morning" ? "Средство в утреннем плане." : "Средство в вечернем плане.";
+            setTimeout(() => { btn.textContent = original; btn.disabled = false; }, 1600);
+          } catch {
+            status.textContent = "Не удалось добавить средство. Попробуй ещё раз.";
+            btn.disabled = false;
+          }
         };
       });
 
@@ -113,33 +144,34 @@
         const btn = e.currentTarget;
         btn.disabled = true;
         const slot = document.getElementById("aiSlot");
-        slot.innerHTML = `<div class="ai-block"><div class="ai-label">${svg("sparkle", 14)}Ответ ИИ</div><div id="thinkSlot"></div></div>`;
-        const stopThinking = showThinking(document.getElementById("thinkSlot"), "Сверяю продукт с твоим планом");
+        slot.innerHTML = `<div class="ai-block"><div class="ai-label">Ответ ИИ</div><div id="thinkSlot"></div></div>`;
+        const stopThinking = showThinking(document.getElementById("thinkSlot"), "Сверяю средство с твоим планом");
         try {
-          const { advice } = await api(`/api/products/${productId}/ai-advice`, {
+          const { advice } = await api(`/api/products/${encodeURIComponent(productId)}/ai-advice`, {
             method: "POST",
             body: JSON.stringify({ profile_id: profileId }),
           });
           stopThinking();
-          slot.innerHTML = `<div class="ai-block fade-in"><div class="ai-label">${svg("sparkle", 14)}Ответ ИИ</div><p></p></div>`;
+          slot.innerHTML = '<div class="ai-block"><div class="ai-label">Ответ ИИ</div><p></p></div>';
           slot.querySelector("p").textContent = advice;
         } catch (err) {
           stopThinking();
-          slot.innerHTML = `<div class="ai-block muted fade-in"><div class="ai-label">ИИ недоступен</div><p></p></div>`;
+          slot.innerHTML = '<div class="ai-block muted"><div class="ai-label">ИИ недоступен</div><p></p></div>';
           slot.querySelector("p").textContent = err.message;
+        } finally {
+          btn.disabled = false;
         }
-        btn.disabled = false;
       };
     }
 
     Promise.all([
-      api(`/api/products/${productId}`),
+      api(`/api/products/${encodeURIComponent(productId)}`),
       Favorites.load(profileId),
-    ]).then(([data]) => {
-      render(data);
-      favBtn.classList.toggle("fav-active", Favorites.has(productId));
-    }).catch(err => {
-      document.getElementById("content").innerHTML = `<p class="error-text">${err.message}</p>`;
+    ]).then(([data]) => render(data)).catch(err => {
+      content.classList.remove("loading");
+      content.classList.add("error-text");
+      content.setAttribute("aria-busy", "false");
+      content.textContent = err.message;
     });
   </script>
 </body>

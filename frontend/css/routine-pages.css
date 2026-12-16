@@ -1,73 +1,678 @@
-/* Календарь и диалог используют тот же набор, сетку и линии, что и план. */
-.routine-main{padding-bottom:32px;}
-.routine-layout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.65fr);gap:56px;}
-.routine-aside{min-width:0;}
-.routine-section-title{font-size:25px;font-weight:500;letter-spacing:-.035em;line-height:1.25;margin:18px 0;}
-.routine-note{font-size:12px;color:var(--editorial-muted);line-height:1.8;max-width:42ch;}
-.routine-section-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;border-top:1px solid var(--editorial-line);border-bottom:1px solid var(--editorial-line);}
-.routine-section-head h2{font-size:25px;font-weight:500;letter-spacing:-.04em;}
-.routine-link{display:inline-flex;justify-content:space-between;align-items:center;gap:22px;color:var(--text);font-size:13px;border-bottom:1px solid var(--editorial-line);padding:18px 0;margin-top:15px;width:100%;}
-.routine-link span{color:var(--accent-2);font-size:23px;}
-.routine-error{font-size:12px;line-height:1.7;color:#FDA4A4;margin:14px 0;}
-.routine-error:empty{display:none;}
-.calendar-page .date-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin:0 0 35px;border-top:1px solid var(--editorial-line);border-bottom:1px solid var(--editorial-line);overflow:visible;}
-.calendar-page .date-cell{width:auto;min-width:0;padding:18px 6px;min-height:92px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;border:0;border-right:1px solid var(--editorial-line);border-radius:0;background:transparent;color:var(--editorial-muted);font-family:var(--font-display);font-size:28px;box-shadow:none;position:relative;}
-.calendar-page .date-cell:last-child{border-right:0;}
-.calendar-page .date-cell .dow{font:10px var(--font-mono);letter-spacing:.08em;}
-.calendar-page .date-cell.today{background:rgba(59,158,255,.09);color:var(--text);box-shadow:inset 0 2px var(--accent-2);}
-.calendar-page .date-cell.is-current::after{content:'';width:4px;height:4px;background:var(--accent-2);position:absolute;bottom:7px;border-radius:50%;}
-.calendar-page .date-cell:hover{background:rgba(59,158,255,.045);}
-.calendar-progress{font-size:72px;font-weight:400;letter-spacing:-.07em;line-height:1.1;margin:22px 0 16px;}
-.calendar-progress span{font-size:34px;color:var(--editorial-muted);letter-spacing:-.04em;}
-.calendar-meter{height:3px;background:rgba(150,177,208,.15);margin-bottom:17px;}
-.calendar-meter i{display:block;height:100%;background:var(--accent-2);width:0;transition:width .2s;}
-.calendar-page .segmented{display:flex;background:none;border:0;border-bottom:1px solid var(--editorial-line);border-radius:0;padding:0;margin:0 0 22px;gap:20px;}
-.calendar-page .seg{background:none;border:0;border-radius:0;box-shadow:none;color:var(--editorial-muted);padding:14px 2px;flex:1;border-bottom:2px solid transparent;}
-.calendar-page .seg.active{color:var(--accent-2);border-bottom-color:var(--accent-2);background:none;box-shadow:none;}
-.calendar-item{display:grid;grid-template-columns:22px minmax(0,1fr) 36px;gap:17px;align-items:center;padding:23px 0;border-bottom:1px solid var(--editorial-line);}
-.calendar-step{font:10px var(--font-mono);color:var(--accent-2);align-self:start;padding-top:5px;}
-.calendar-product{font-size:14px;line-height:1.6;display:block;overflow-wrap:anywhere;}
-.calendar-product:hover{color:var(--accent-2);}
-.calendar-brand{font-size:11px;color:var(--editorial-muted);margin-top:7px;}
-.calendar-item.is-done .calendar-product{text-decoration:line-through;color:var(--editorial-muted);}
-.calendar-page .check{border-radius:6px;width:34px;height:34px;flex-shrink:0;background:none;color:transparent;box-shadow:none;font-size:16px;}
-.calendar-page .check.done{background:#123249;border:1px solid var(--accent);color:var(--accent-2);box-shadow:none;}
-.calendar-page .check:disabled{cursor:wait;opacity:.5;}
-.calendar-page .empty-state{border:0;border-bottom:1px solid var(--editorial-line);border-radius:0;padding:32px 0;text-align:left;line-height:1.8;}
-.chat-layout{grid-template-columns:minmax(0,.7fr) minmax(0,1.65fr);gap:48px;align-items:start;}
-.chat-context{border-bottom:1px solid var(--editorial-line);padding-bottom:23px;margin-bottom:25px;}
-.chat-context p{font-size:13px;color:var(--editorial-muted);line-height:1.8;margin-top:14px;}
-.chat-context strong{font-weight:400;color:var(--text);}
-.chat-prompts{display:flex;flex-direction:column;gap:0;margin-top:14px;}
-.chat-prompts button{background:none;border:0;border-bottom:1px solid var(--editorial-line);padding:15px 0;text-align:left;display:flex;justify-content:space-between;align-items:baseline;gap:16px;color:var(--text);font:12px/1.6 var(--font-body);}
-.chat-prompts button span{color:var(--accent-2);font-size:18px;}
-.chat-prompts button:hover{color:var(--accent-2);}
-.chat-prompts button:disabled{opacity:.45;cursor:wait;}
-.chat-panel{min-width:0;border:1px solid var(--editorial-line);border-radius:9px;background:rgba(16,25,38,.35);overflow:hidden;}
-.chat-panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:19px 24px;border-bottom:1px solid var(--editorial-line);}
-.chat-panel-head h2{font-size:15px;font-weight:500;}
-.chat-panel-head>span{font:9px var(--font-mono);color:var(--editorial-muted);letter-spacing:.04em;}
-.chat-page #chatArea{display:flex;flex-direction:column;gap:25px;height:380px;min-height:250px;overflow-y:auto;padding:26px 24px;scrollbar-width:thin;scrollbar-color:#284055 transparent;}
-.chat-page .msg{display:block;max-width:92%;padding:0;border-radius:0;border:0;background:none;box-shadow:none;font-size:13px;line-height:1.8;overflow-wrap:anywhere;white-space:pre-wrap;flex-shrink:0;}
-.chat-page .msg::before{display:block;font:9px var(--font-mono);letter-spacing:.08em;margin-bottom:8px;}
-.chat-page .msg.ai{align-self:flex-start;color:#CFD9E6;}
-.chat-page .msg.ai::before{content:'ЯДРО / АССИСТЕНТ';color:var(--accent-2);}
-.chat-page .msg.me{align-self:flex-end;background:rgba(59,158,255,.07);border-left:2px solid rgba(59,158,255,.5);padding:13px 17px;color:var(--text);border-radius:0 5px 5px 0;}
-.chat-page .msg.me::before{content:'ТЫ';color:var(--editorial-muted);}
-.chat-page .msg.is-error{color:#FDA4A4;}
-.chat-composer{padding:18px 24px;border-top:1px solid var(--editorial-line);}
-.chat-page .chat-input-row{margin:0;border-radius:6px;background:rgba(8,11,18,.5);box-shadow:none;padding:12px;align-items:flex-end;gap:12px;}
-.chat-input-row textarea{width:100%;min-width:0;min-height:46px;max-height:140px;resize:vertical;background:none;border:0;color:var(--text);font:13px/1.7 var(--font-body);outline:none;}
-.chat-input-row textarea::placeholder{color:var(--editorial-muted);}
-.chat-page .send-btn{border-radius:5px;background:#123249;border:1px solid rgba(59,158,255,.4);box-shadow:none;flex-shrink:0;color:var(--accent-2);}
-.chat-page .send-btn:disabled{opacity:.45;cursor:wait;}
-.composer-foot{display:flex;justify-content:space-between;gap:14px;margin-top:10px;font:10px/1.6 var(--font-body);color:var(--editorial-muted);}
-.chat-disclaimer{font-size:11px;color:var(--editorial-muted);line-height:1.7;margin-top:15px;}
-.chat-page .ai-thinking{white-space:normal;flex-wrap:wrap;}
-.calendar-page button:focus-visible,.chat-page button:focus-visible,.routine-link:focus-visible,.calendar-product:focus-visible{outline:2px solid var(--accent-2);outline-offset:4px;}
-@media(min-width:1500px){.chat-page #chatArea{height:440px;}}
-@media(max-width:760px){.routine-layout{grid-template-columns:1fr;gap:30px;}.calendar-page .date-strip{margin-bottom:25px;}.calendar-page .date-cell{min-height:77px;font-size:24px;padding:14px 3px;}.calendar-page .date-cell .dow{font-size:9px;}.calendar-progress{font-size:54px;margin-top:18px;}.calendar-progress span{font-size:27px;}.calendar-aside-summary{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;align-items:start;}.calendar-aside-summary .routine-note{padding-top:18px;}.calendar-item{padding:19px 0;gap:12px;}.chat-aside{display:flex;flex-direction:column;}.chat-context{margin-bottom:0;padding-bottom:16px;}.chat-context p{display:inline-block;margin-right:20px;}.chat-prompts{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;}.chat-prompts button{font-size:11px;padding:12px 0;}.chat-aside .routine-link{display:none;}.chat-page #chatArea{height:340px;padding:20px 16px;}.chat-panel-head{padding:17px 16px;}.chat-panel-head>span{font-size:8px;}.chat-composer{padding:15px 16px;}.composer-foot{font-size:9px;}.routine-section-head h2{font-size:23px;}.chat-disclaimer{font-size:10px;}}
-@media(prefers-reduced-motion:reduce){.calendar-meter i{transition:none;}}
-.calendar-product{color:var(--text);}
-.chat-page .msg.me{font-weight:400;}
-@media(max-width:760px){.calendar-page .routine-aside>.routine-link{display:none;}.calendar-page .calendar-progress{font-size:48px;margin:12px 0;}.calendar-page .calendar-aside-summary>.routine-note{padding-top:9px;}.chat-layout .chat-aside{order:1;}.chat-page .editorial-hero{padding:30px 0 20px;margin-bottom:23px;}.chat-page #chatArea{height:220px;}}
+/* Календарь и чат */
+.routine-main {
+  padding-bottom: 32px;
+}
+
+.routine-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: clamp(24px, 4vw, 46px) 0 22px;
+}
+
+.routine-page-header h1 {
+  font-size: clamp(30px, 4.25vw, 48px);
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+
+.routine-page-header p {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--editorial-muted);
+}
+
+.routine-period::first-letter {
+  text-transform: uppercase;
+}
+
+.routine-label {
+  color: var(--editorial-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.routine-note,
+.routine-error {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--editorial-muted);
+}
+
+.routine-error {
+  color: var(--danger);
+  margin: 10px 0;
+}
+
+.routine-error:empty {
+  display: none;
+}
+
+.routine-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.routine-link:hover,
+.calendar-product:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Календарь */
+.calendar-page .date-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  gap: clamp(4px, 1vw, 10px);
+  margin: 0 0 22px;
+  padding: 1px 0 6px;
+  overflow-x: auto;
+}
+
+.calendar-page .date-cell {
+  display: grid;
+  justify-items: center;
+  place-content: center;
+  gap: 3px;
+  width: auto;
+  min-width: 44px;
+  min-height: 68px;
+  padding: 6px 4px;
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--r-xs);
+  background: var(--bg-2);
+  color: var(--text);
+  box-shadow: none;
+  font: 600 23px/1.1 var(--font-display);
+  position: relative;
+}
+
+.calendar-page .date-cell .dow {
+  color: var(--editorial-muted);
+  font: 600 12px/1.1 var(--font-body);
+  letter-spacing: 0;
+  opacity: 1;
+}
+
+.calendar-page .date-cell:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.calendar-page .date-cell.today {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-2);
+  box-shadow: none;
+}
+
+.calendar-page .date-cell:focus-visible {
+  outline-offset: -3px;
+}
+
+.calendar-page .date-cell.is-current::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent-2);
+}
+
+.calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, .39fr);
+  grid-template-areas: "controls summary" "checklist summary";
+  grid-template-rows: auto 1fr;
+  gap: 14px 28px;
+  align-items: start;
+}
+
+.calendar-controls {
+  grid-area: controls;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.calendar-controls h2 {
+  font-size: clamp(20px, 3vw, 27px);
+  font-weight: 700;
+}
+
+.calendar-page .segmented {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--editorial-line);
+  background: var(--bg-2);
+  border-radius: var(--r-xs);
+}
+
+.calendar-page .seg {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--editorial-muted);
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.calendar-page .seg.active {
+  border-color: var(--editorial-line);
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  box-shadow: none;
+}
+
+.calendar-summary {
+  grid-area: summary;
+  padding: 15px 16px;
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--r-xs);
+  background: var(--bg-2);
+}
+
+.calendar-summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.calendar-progress {
+  white-space: nowrap;
+  font: 700 24px/1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-progress span {
+  color: var(--editorial-muted);
+  font-size: 15px;
+}
+
+.calendar-meter {
+  height: 4px;
+  margin: 10px 0 7px;
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+}
+
+.calendar-meter i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--accent-2);
+  transition: width .2s;
+}
+
+.calendar-checklist {
+  grid-area: checklist;
+  min-width: 0;
+  border-top: 1px solid var(--editorial-line);
+}
+
+.calendar-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 44px;
+  gap: 12px;
+  align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--editorial-line);
+}
+
+.calendar-step {
+  align-self: start;
+  padding-top: 3px;
+  color: var(--editorial-muted);
+  font: 12px/1.6 var(--font-mono);
+}
+
+.calendar-product {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.calendar-brand {
+  margin-top: 3px;
+  color: var(--editorial-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.calendar-item.is-done .calendar-product {
+  color: var(--editorial-muted);
+  text-decoration: line-through;
+}
+
+.calendar-page .check {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--r-xs);
+  background: var(--bg-2);
+  color: transparent;
+  box-shadow: none;
+  font-size: 17px;
+}
+
+.calendar-page .check:hover {
+  border-color: var(--accent);
+}
+
+.calendar-page .check.done {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-2);
+}
+
+.calendar-page .check:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.calendar-page .empty-state,
+.calendar-page #checklist[aria-busy="true"] {
+  padding: 16px 0;
+  border: 0;
+  background: none;
+  color: var(--editorial-muted);
+  text-align: left;
+  font-size: 14px;
+}
+
+/* Чат */
+.chat-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, .39fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.chat-context {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--r-xs);
+  background: var(--bg-2);
+}
+
+.chat-context h2 {
+  font-size: 18px;
+}
+
+.chat-context dl {
+  margin: 14px 0;
+}
+
+.chat-context dl div {
+  padding: 8px 0;
+  border-top: 1px solid var(--editorial-line);
+}
+
+.chat-context dt {
+  color: var(--editorial-muted);
+  font-size: 12px;
+}
+
+.chat-context dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.chat-context .routine-link {
+  margin-top: 6px;
+}
+
+.chat-panel {
+  min-width: 0;
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+}
+
+.chat-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--editorial-line);
+}
+
+.chat-panel-head h2 {
+  font-size: 17px;
+}
+
+.chat-panel-head > span {
+  color: var(--editorial-muted);
+  font-size: 12px;
+}
+
+.chat-page #chatArea {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: clamp(220px, calc(100svh - 415px), 440px);
+  overflow-y: auto;
+  padding: 16px 18px;
+  overscroll-behavior: contain;
+}
+
+.chat-page .msg {
+  max-width: min(94%, 54ch);
+  flex-shrink: 0;
+  padding: 9px 13px;
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.chat-page .msg::before {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--editorial-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chat-page .msg.ai {
+  align-self: flex-start;
+}
+
+.chat-page .msg.ai::before {
+  content: 'Ассистент';
+}
+
+.chat-page .msg.me {
+  align-self: flex-end;
+  background: var(--accent-soft);
+}
+
+.chat-page .msg.me::before {
+  content: 'Ты';
+  color: var(--accent-2);
+}
+
+.chat-page .msg.is-error {
+  color: var(--danger);
+}
+
+.chat-suggestions {
+  border-top: 1px solid var(--editorial-line);
+}
+
+.chat-suggestions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 18px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.chat-suggestions summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-suggestions summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.chat-suggestions[open] summary::after {
+  transform: rotate(225deg);
+}
+
+.chat-suggestions summary:focus-visible {
+  outline-offset: -3px;
+}
+
+.chat-prompts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 3px 18px 12px;
+}
+
+.chat-prompts button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--editorial-line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: 13px/1.45 var(--font-body);
+  text-align: left;
+}
+
+.chat-prompts button span {
+  color: var(--accent-2);
+}
+
+.chat-prompts button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.chat-prompts button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+.chat-composer {
+  padding: 10px 18px 11px;
+  border-top: 1px solid var(--editorial-line);
+}
+
+.chat-composer label {
+  display: inline-block;
+  margin-bottom: 5px;
+}
+
+.chat-page .chat-input-row {
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 6px;
+  border-radius: var(--r-xs);
+  border-color: var(--editorial-line);
+  background: var(--bg);
+  box-shadow: none;
+}
+
+.chat-page .chat-input-row:focus-within {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.chat-input-row textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 140px;
+  padding: 3px 5px;
+  resize: vertical;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: 15px/1.4 var(--font-body);
+}
+
+.chat-input-row textarea::placeholder {
+  color: var(--editorial-muted);
+}
+
+.chat-page .send-btn {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  box-shadow: none;
+}
+
+.chat-page .send-btn:hover {
+  transform: none;
+}
+
+.chat-page .send-btn:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.composer-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 5px;
+  color: var(--editorial-muted);
+  font-size: 12px;
+}
+
+#charCount {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.chat-disclaimer {
+  margin-top: 11px;
+  color: var(--editorial-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.chat-page .ai-thinking {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+@media (max-width: 760px) {
+  .routine-main {
+    padding-bottom: 20px;
+  }
+
+  .routine-page-header {
+    padding-bottom: 15px;
+    align-items: center;
+  }
+
+  .calendar-page .date-strip {
+    margin-bottom: 11px;
+  }
+
+  .calendar-page .date-cell {
+    min-height: 58px;
+    font-size: 20px;
+  }
+
+  .calendar-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "controls" "summary" "checklist";
+    gap: 10px;
+  }
+
+  .calendar-summary {
+    padding: 10px 12px;
+  }
+
+  .calendar-meter {
+    margin-top: 6px;
+  }
+
+  .calendar-item {
+    gap: 9px;
+  }
+
+  .chat-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .chat-page #chatArea {
+    height: clamp(150px, calc(100svh - 450px), 285px);
+    padding: 12px;
+  }
+
+  .chat-panel-head,
+  .chat-suggestions summary,
+  .chat-composer {
+    padding-inline: 12px;
+  }
+
+  .chat-prompts {
+    padding-inline: 12px;
+  }
+
+  .chat-input-row textarea {
+    font-size: 16px;
+  }
+
+  .composer-shortcuts {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .routine-page-header {
+    gap: 0 10px;
+  }
+
+  .calendar-page .routine-link {
+    min-height: 38px;
+  }
+
+  .chat-prompts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-meter i {
+    transition: none;
+  }
+}
