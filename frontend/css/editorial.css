@@ -1,0 +1,5 @@
+.editorial-page {
+  --editorial-line: rgba(150,177,208,.22);
+  --editorial-muted: #9AAAC0;
+}
+.editorial-page::before { opacity: .35; }

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ядро — каталог</title>
+<link rel="stylesheet" href="css/style.css?v=b8abaf365a">
+<link rel="stylesheet" href="css/catalog.css?v=9657f2c9b1">
+</head>
+<body class="catalog-page">
+  <div id="topbar" class="topbar"></div>
+
+  <main class="container catalog-content">
+    <header class="catalog-header">
+      <h1>Каталог</h1>
+      <span class="catalog-total" id="catalogTotal" role="status">Загружаем каталог</span>
+    </header>
+
+    <div class="catalog-controls">
+      <div class="search-bar">
+        <span id="searchIcon" aria-hidden="true"></span>
+        <input type="search" id="searchInput" aria-label="Поиск по названию или бренду" placeholder="Поиск по названию или бренду">
+      </div>
+      <div class="chip-row" id="chipRow" role="group" aria-label="Фильтры каталога"></div>
+      <details class="catalog-sources">
+        <summary>Откуда берутся цены</summary>
+        <ul>
+          <li><strong>С сайта магазина.</strong> Цена получена с сайта продавца.</li>
+          <li><strong>Передана магазином.</strong> Цена из товарного фида.</li>
+          <li><strong>Ориентировочная.</strong> Оценка по рынку.</li>
+        </ul>
+      </details>
+    </div>
+
+    <div id="results" class="grid-cards" aria-busy="true">
+      <div class="skeleton" aria-hidden="true"></div>
+      <div class="skeleton" aria-hidden="true"></div>
+      <div class="skeleton" aria-hidden="true"></div>
+    </div>
+    <p id="catalogError" class="catalog-error error-text" role="status"></p>
+  </main>
+
+  <script src="js/api.js?v=84fc2696c2"></script>
+  <script>
+    const profileId = requireProfile();
+    renderTopbar("catalog.html");
+    document.getElementById("searchIcon").innerHTML = svg("search", 18);
+
+    const searchInput = document.getElementById("searchInput");
+    const chipRow = document.getElementById("chipRow");
+    const results = document.getElementById("results");
+    const total = document.getElementById("catalogTotal");
+    const catalogError = document.getElementById("catalogError");
+
+    const sourceLabels = {
+      "src-live": "С сайта магазина",
+      "src-feed": "Передана магазином",
+      "src-seed": "Ориентировочная",
+    };
+    let categories = [];
+    let activeCategory = "";
+    let inBudget = true;
+    let latestRequest = 0;
+
+    function escapeText(value) {
+      return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    }
+
+    function buildChips() {
+      const budget = Store.getBudget();
+      const chips = [
+        { key: "__budget", label: budget ? `До ${fmtPrice(budget)} за средство` : "В пределах бюджета" },
+        ...categories.map(([id, label]) => ({ key: id, label })),
+      ];
+      chipRow.innerHTML = chips.map(chip => `
+        <button class="filter-chip" type="button" data-key="${escapeText(chip.key)}">${escapeText(chip.label)}</button>`).join("");
+      syncChips();
+    }
+
+    function syncChips() {
+      chipRow.querySelectorAll(".filter-chip").forEach(chip => {
+        const active = chip.dataset.key === "__budget" ? inBudget : chip.dataset.key === activeCategory;
+        chip.classList.toggle("active", active);
+        chip.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    chipRow.onclick = event => {
+      const chip = event.target.closest(".filter-chip");
+      if (!chip) return;
+      const key = chip.dataset.key;
+      if (key === "__budget") inBudget = !inBudget;
+      else activeCategory = activeCategory === key ? "" : key;
+      syncChips();
+      load();
+    };
+
+    function showLoadError() {
+      results.replaceChildren();
+      results.setAttribute("aria-busy", "false");
+      total.textContent = "";
+      catalogError.textContent = "Не удалось загрузить каталог. Попробуй обновить страницу.";
+    }
+
+    async function load() {
+      const request = ++latestRequest;
+      const params = new URLSearchParams();
+      const q = searchInput.value.trim();
+      if (q) params.set("query", q);
+      if (activeCategory) params.set("category", activeCategory);
+      if (inBudget) params.set("max_price", Store.getBudget() || 999999);
+
+      catalogError.textContent = "";
+      results.setAttribute("aria-busy", "true");
+      try {
+        const data = await api(`/api/products?${params.toString()}`);
+        if (request !== latestRequest) return;
+        total.textContent = `Найдено: ${data.items.length}`;
+        if (!categories.length) {
+          categories = data.categories;
+          buildChips();
+        }
+        renderResults(data.items);
+        results.setAttribute("aria-busy", "false");
+      } catch {
+        if (request === latestRequest) showLoadError();
+      }
+    }
+
+    function renderResults(items) {
+      if (!items.length) {
+        results.innerHTML = '<div class="empty-state">Ничего не нашлось. Измени запрос или сними один из фильтров.</div>';
+        return;
+      }
+
+      results.innerHTML = items.map(({ product, cheapest, shop_count, category_label }) => `
+        <article class="catalog-card">
+          <a class="product-card" href="product.html?id=${encodeURIComponent(product.id)}">
+            <div class="catalog-card-head">
+              <span class="thumb" aria-hidden="true">${svg(product.icon, 21)}</span>
+              <span class="catalog-category">${escapeText(category_label)}</span>
+            </div>
+            <h2 class="product-name">${escapeText(product.name)}</h2>
+            <p class="product-brand">${escapeText(product.brand)}${product.volume_ml ? ` · ${escapeText(product.volume_ml)} мл` : ""}</p>
+            <div class="product-meta">
+              <div class="catalog-price-line">
+                ${priceHtml(cheapest)}
+                <span class="catalog-price-source">${sourceLabels[sourceInfo(cheapest).cls]}</span>
+              </div>
+              <span class="price-shop">${escapeText(cheapest.shop_name)}${shop_count > 1 ? ` · ещё ${shop_count - 1}` : ""}</span>
+            </div>
+          </a>
+          <button type="button" class="icon-btn fav-corner ${Favorites.has(product.id) ? "fav-active" : ""}"
+            data-fav="${escapeText(product.id)}" aria-label="В избранное" aria-pressed="${Favorites.has(product.id)}"
+            title="В избранное">${svg("heart", 18)}</button>
+        </article>`).join("");
+    }
+
+    results.onclick = async event => {
+      const button = event.target.closest("[data-fav]");
+      if (!button || button.disabled) return;
+      button.disabled = true;
+      catalogError.textContent = "";
+      try {
+        const active = await Favorites.toggle(profileId, button.dataset.fav);
+        const current = results.querySelector(`[data-fav="${CSS.escape(button.dataset.fav)}"]`);
+        if (current) {
+          current.classList.toggle("fav-active", active);
+          current.setAttribute("aria-pressed", String(active));
+        }
+      } catch {
+        catalogError.textContent = "Не удалось обновить избранное. Попробуй ещё раз.";
+      } finally {
+        button.disabled = false;
+      }
+    };
+
+    let debounce;
+    searchInput.oninput = () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(load, 250);
+    };
+
+    Promise.all([Favorites.load(profileId), api(`/api/profile/${profileId}`).then(p => Store.setBudget(p.budget_month))])
+      .then(load)
+      .catch(showLoadError);
+  </script>
+</body>
+</html>

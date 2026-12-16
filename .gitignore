@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+node_modules/
+.env
+backend/app/data/app.db
+.venv/
+backend/app/data/http_cache/
+.$*.bkp
+.coverage
+.pytest_cache/
+htmlcov/
+.vscode/
+.mutmut-cache
+mutants/
+
+# Личные инструкции и рабочие материалы хранятся отдельно от итогового проекта.
+/README.md
+/read.md
+/ТЗ на тестирование.docx
+/ТЗ на оставшиеся проверки.docx
+/docs/testing/
+/docs/prices.md
+/Analitika (актуальная).docx
+.coverage.*
+playwright-artifacts/

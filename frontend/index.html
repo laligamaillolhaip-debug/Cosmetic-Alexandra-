@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ядро — уход за кожей</title>
+  <link rel="stylesheet" href="css/style.css?v=b8abaf365a">
+  <link rel="stylesheet" href="css/onboarding.css?v=8aefd838de">
+</head>
+<body class="onboarding-page">
+  <main class="welcome container">
+    <a class="wordmark" href="index.html">
+      <span class="mark" aria-hidden="true">Я</span><span class="name">ЯДРО</span>
+    </a>
+    <div class="welcome-layout">
+      <div>
+        <h1>План ухода за кожей</h1>
+        <p class="welcome-lead">Расскажи о своей коже и выбери бюджет. «Ядро» подберёт средства на утро и вечер.</p>
+        <button class="btn-primary" id="start" type="button">Собрать план</button>
+      </div>
+      <ul class="welcome-features">
+        <li><span class="ic" id="ic1" aria-hidden="true"></span>Составы и цены средств</li>
+        <li><span class="ic" id="ic2" aria-hidden="true"></span>Утренние и вечерние шаги</li>
+        <li><span class="ic" id="ic3" aria-hidden="true"></span>Отметки в календаре</li>
+      </ul>
+    </div>
+  </main>
+
+  <script src="js/api.js?v=84fc2696c2"></script>
+  <script>
+    document.getElementById("ic1").innerHTML = svg("catalog", 19);
+    document.getElementById("ic2").innerHTML = svg("plan", 19);
+    document.getElementById("ic3").innerHTML = svg("calendar", 19);
+
+    const startBtn = document.getElementById("start");
+    let target = "login.html";
+    Auth.me().then(me => {
+      if (!me) return;
+      Store.setEmail(me.email);
+      if (me.profile_id) {
+        Store.setProfileId(me.profile_id);
+        if (me.budget_month) Store.setBudget(me.budget_month);
+        target = "plan.html";
+        startBtn.textContent = "Открыть мой план";
+      } else {
+        target = "quiz.html";
+      }
+    });
+
+    startBtn.onclick = () => { window.location.href = target; };
+  </script>
+</body>
+</html>

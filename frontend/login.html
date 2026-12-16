@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ядро — вход</title>
+<link rel="stylesheet" href="css/style.css?v=b8abaf365a">
+<link rel="stylesheet" href="css/onboarding.css?v=8aefd838de">
+</head>
+<body class="onboarding-page">
+  <main class="auth-shell">
+    <div class="auth-card">
+      <div>
+        <a class="wordmark" href="index.html">
+          <span class="mark" aria-hidden="true">Я</span><span class="name">ЯДРО</span>
+        </a>
+        <h1 id="title">Вход в аккаунт</h1>
+        <p class="auth-sub" id="subtitle">Войди, чтобы открыть свой план ухода.</p>
+      </div>
+
+      <div class="tabs" role="group" aria-label="Вход или регистрация">
+        <button class="tab active" data-mode="login" type="button" aria-pressed="true">Вход</button>
+        <button class="tab" data-mode="register" type="button" aria-pressed="false">Регистрация</button>
+      </div>
+
+      <div class="msg" id="msg" role="alert"></div>
+
+      <form class="auth-form" id="form">
+        <div class="field">
+          <label for="email">Почта</label>
+          <input type="text" id="email" autocomplete="email" inputmode="email"
+                 pattern="\s*[^@\s]+@[^@\s]+\.[a-zA-Zа-яА-Я]{2,}\s*"
+                 minlength="3" maxlength="160" placeholder="you@mail.ru" required>
+        </div>
+        <div class="field">
+          <label for="password">Пароль</label>
+          <input type="password" id="password" autocomplete="current-password"
+                 minlength="6" maxlength="200" aria-describedby="hint" required>
+          <span class="hint" id="hint">Не менее 6 символов.</span>
+        </div>
+        <button class="btn-primary" id="submitBtn" type="submit">Войти</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="js/api.js?v=84fc2696c2"></script>
+  <script>
+    let mode = "login";
+    const msg = document.getElementById("msg");
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.onclick = () => {
+        mode = tab.dataset.mode;
+        document.querySelectorAll(".tab").forEach(t => {
+          t.classList.toggle("active", t === tab);
+          t.setAttribute("aria-pressed", String(t === tab));
+        });
+        const isLogin = mode === "login";
+        document.getElementById("title").textContent = isLogin ? "Вход в аккаунт" : "Регистрация";
+        document.getElementById("subtitle").textContent = isLogin
+          ? "Войди, чтобы открыть свой план ухода."
+          : "Укажи почту и придумай пароль.";
+        document.getElementById("submitBtn").textContent = isLogin ? "Войти" : "Создать аккаунт";
+        document.getElementById("password").autocomplete = isLogin ? "current-password" : "new-password";
+        msg.className = "msg";
+      };
+    });
+
+    document.getElementById("form").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      const original = btn.textContent;
+      btn.disabled = true; btn.textContent = "Отправляем…";
+      msg.className = "msg";
+      try {
+        const data = await api(`/api/auth/${mode}`, {
+          method: "POST",
+          body: JSON.stringify({
+            email: document.getElementById("email").value.trim(),
+            password: document.getElementById("password").value,
+          }),
+        }, { noRedirect: true });
+
+        Store.setEmail(data.email);
+        if (data.profile_id) {
+          Store.setProfileId(data.profile_id);
+          if (data.budget_month) Store.setBudget(data.budget_month);
+          window.location.href = "plan.html";
+        } else {
+          // аккаунт есть, а профиля ещё нет — сразу на опрос
+          localStorage.removeItem("yadro_profile_id");
+          window.location.href = "quiz.html";
+        }
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = "msg error";
+        btn.disabled = false; btn.textContent = original;
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080B12">
+  <title>Ядро — профиль</title>
+  <link rel="stylesheet" href="css/style.css?v=b8abaf365a">
+  <link rel="stylesheet" href="css/profile.css?v=a2ccc0bd03">
+</head>
+<body class="profile-page">
+  <div id="topbar" class="topbar"></div>
+  <main class="container profile-main">
+    <header class="profile-hero">
+      <h1>Профиль</h1>
+      <dl class="hero-budget">
+        <dt>Бюджет на месяц</dt>
+        <dd><span id="heroBudget">—</span> ₽</dd>
+      </dl>
+    </header>
+    <div id="profileContent" class="loading" aria-live="polite">Загружаем профиль…</div>
+    <footer class="profile-footer">
+      <button class="profile-logout" id="logoutAccount" type="button">Выйти из аккаунта</button>
+    </footer>
+  </main>
+  <script src="js/api.js?v=84fc2696c2"></script>
+  <script src="js/profile.js?v=44d7a3efb8"></script>
+</body>
+</html>

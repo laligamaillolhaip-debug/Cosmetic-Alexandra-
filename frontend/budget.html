@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ядро — бюджет</title>
+<link rel="stylesheet" href="css/style.css?v=b8abaf365a">
+<link rel="stylesheet" href="css/onboarding.css?v=8aefd838de">
+</head>
+<body class="onboarding-page">
+  <main class="quiz-shell">
+    <div class="quiz-head">
+      <button class="icon-btn" id="backBtn" type="button" aria-label="Назад"></button>
+      <span class="step-label">Финальный шаг</span>
+      <span aria-hidden="true"></span>
+    </div>
+    <div class="progress-track" aria-hidden="true"><div class="progress-fill" style="width:100%"></div></div>
+
+    <div>
+      <h1>Бюджет на уход</h1>
+      <p class="quiz-sub">Выбери сумму, в которую должен уложиться набор средств.</p>
+    </div>
+
+    <div class="budget-card">
+      <div class="budget-display">
+        <span id="budgetVal">4 500</span> ₽
+        <span class="budget-unit">в месяц</span>
+      </div>
+
+      <div>
+        <input type="range" id="budgetSlider" aria-label="Бюджет в рублях" min="1000" max="20000" step="100" value="4500">
+        <div class="slider-minmax"><span>1 000 ₽</span><span>20 000 ₽</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><h3>Быстрый выбор</h3></div>
+      <div class="preset-grid" id="presets"></div>
+    </div>
+
+    <div class="quiz-footer">
+      <p class="error-text" id="err" role="alert" style="display:none;"></p>
+      <button class="btn-primary" id="submitBtn" type="button">Собрать план</button>
+    </div>
+  </main>
+
+  <script src="js/api.js?v=84fc2696c2"></script>
+  <script>
+    const slider = document.getElementById("budgetSlider");
+    const budgetVal = document.getElementById("budgetVal");
+    const isEdit = new URLSearchParams(location.search).get("edit") === "1";
+
+    document.getElementById("backBtn").innerHTML = svg("back", 19);
+    document.getElementById("backBtn").onclick = () =>
+      window.location.href = isEdit ? "profile.html" : "quiz.html";
+
+    if (isEdit) {
+      document.querySelector(".step-label").textContent = "Изменение бюджета";
+      document.getElementById("submitBtn").textContent = "Сохранить бюджет";
+    }
+
+    function paintSlider(v) {
+      const pct = ((v - slider.min) / (slider.max - slider.min)) * 100;
+      slider.style.background =
+        `linear-gradient(90deg, #3B9EFF 0%, #22D3EE ${pct}%, rgba(255,255,255,0.09) ${pct}%)`;
+    }
+
+    function setBudget(v) {
+      slider.value = v;
+      budgetVal.textContent = Number(v).toLocaleString("ru-RU");
+      paintSlider(v);
+      document.querySelectorAll(".preset").forEach(p => {
+        const [min, max] = p.dataset.range.split("-").map(Number);
+        p.classList.toggle("active", v >= min && v <= max);
+      });
+    }
+
+    slider.oninput = () => setBudget(slider.value);
+
+    api("/api/meta/options").then(({ budget_presets }) => {
+      document.getElementById("presets").innerHTML = budget_presets.map(p => `
+        <button class="preset" data-range="${p.min}-${p.max}"
+          onclick="setBudget(${Math.round((p.min + p.max) / 2)})">${p.label}</button>`).join("");
+      setBudget(isEdit ? (Store.getBudget() || 4500) : 4500);
+    });
+
+    document.getElementById("submitBtn").onclick = async () => {
+      const quiz = Store.getQuiz();
+      if (!quiz || !quiz.skin_types || quiz.skin_types.length === 0) {
+        window.location.href = "quiz.html";
+        return;
+      }
+      const btn = document.getElementById("submitBtn");
+      const err = document.getElementById("err");
+      const original = btn.textContent;
+      btn.disabled = true; btn.textContent = "Собираем план…";
+      err.style.display = "none";
+      try {
+        const budget = Number(slider.value);
+        const payload = JSON.stringify({
+          skin_types: quiz.skin_types,
+          concerns: quiz.concerns,
+          budget_month: budget,
+        });
+
+        if (isEdit) {
+          // правим существующий профиль: избранное и календарь сохраняются
+          await api(`/api/profile/${Store.getProfileId()}`, { method: "PUT", body: payload });
+        } else {
+          const { profile_id } = await api("/api/profile", { method: "POST", body: payload });
+          Store.setProfileId(profile_id);
+        }
+        Store.setBudget(budget);
+        window.location.href = "plan.html";
+      } catch (e) {
+        err.textContent = "Не удалось собрать план: " + e.message;
+        err.style.display = "block";
+        btn.disabled = false; btn.textContent = original;
+      }
+    };
+  </script>
+</body>
+</html>

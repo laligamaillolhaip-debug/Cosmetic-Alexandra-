@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ядро — анкета о коже</title>
+<link rel="stylesheet" href="css/style.css?v=b8abaf365a">
+<link rel="stylesheet" href="css/onboarding.css?v=8aefd838de">
+</head>
+<body class="onboarding-page">
+  <main class="quiz-shell">
+    <div class="quiz-head">
+      <button class="icon-btn" id="backBtn" type="button" aria-label="Назад"></button>
+      <span class="step-label" id="stepLabel">Шаг 1 из 2</span>
+      <span aria-hidden="true"></span>
+    </div>
+    <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill" style="width:50%"></div></div>
+
+    <div class="quiz-step active" data-step="1">
+      <div>
+        <h1>Какая у тебя кожа?</h1>
+        <p class="quiz-sub">Можно выбрать несколько типов.</p>
+      </div>
+      <div class="options" id="skinTypeOptions"></div>
+    </div>
+
+    <div class="quiz-step" data-step="2">
+      <div>
+        <h1>Что беспокоит?</h1>
+        <p class="quiz-sub">Отметь то, что хочешь учесть при подборе ухода.</p>
+      </div>
+      <div class="options" id="concernOptions"></div>
+    </div>
+
+    <div class="quiz-footer">
+      <p class="selected-summary" id="summary" aria-live="polite"></p>
+      <button class="btn-primary" id="nextBtn" type="button" disabled>Далее</button>
+    </div>
+  </main>
+
+  <script src="js/api.js?v=84fc2696c2"></script>
+  <script>
+    let step = 1;
+    const isEdit = new URLSearchParams(location.search).get("edit") === "1";
+    // в режиме правки подставляем текущие ответы, чтобы не выбирать всё заново
+    const saved = isEdit ? Store.getQuiz() : null;
+    const state = {
+      skin_types: saved?.skin_types ? [...saved.skin_types] : [],
+      concerns: saved?.concerns ? [...saved.concerns] : [],
+    };
+    let meta = { skin_types: [], concerns: [] };
+
+    document.getElementById("backBtn").innerHTML = svg("back", 19);
+    document.getElementById("backBtn").onclick = prevStep;
+
+    function updateHead() {
+      document.getElementById("stepLabel").textContent = `Шаг ${step} из 2`;
+      document.getElementById("progressFill").style.width = step === 1 ? "50%" : "100%";
+      document.querySelectorAll(".quiz-step").forEach(s =>
+        s.classList.toggle("active", Number(s.dataset.step) === step));
+      updateFooter();
+    }
+
+    function updateFooter() {
+      const btn = document.getElementById("nextBtn");
+      const summary = document.getElementById("summary");
+      if (step === 1) {
+        btn.disabled = state.skin_types.length === 0;
+        btn.textContent = "Далее";
+        const labels = state.skin_types
+          .map(id => meta.skin_types.find(o => o.id === id)?.label)
+          .filter(Boolean);
+        summary.textContent = labels.length ? `Выбрано: ${labels.join(" + ")}` : "Выбери хотя бы один вариант";
+      } else {
+        btn.disabled = false;
+        btn.textContent = "К бюджету";
+        summary.textContent = state.concerns.length
+          ? `Отмечено: ${state.concerns.length}`
+          : "Можно пропустить, если ничего не беспокоит";
+      }
+    }
+
+    function prevStep() {
+      if (step === 1) { window.location.href = isEdit ? "profile.html" : "index.html"; return; }
+      step = 1; updateHead();
+    }
+
+    document.getElementById("nextBtn").onclick = () => {
+      if (step === 1) { step = 2; updateHead(); return; }
+      Store.setQuiz(state);
+      window.location.href = isEdit ? "budget.html?edit=1" : "budget.html";
+    };
+
+    function toggle(listName, id, el) {
+      const list = state[listName];
+      const idx = list.indexOf(id);
+      if (idx >= 0) list.splice(idx, 1); else list.push(id);
+      el.setAttribute("aria-pressed", String(el.classList.toggle("selected")));
+      updateFooter();
+    }
+
+    api("/api/meta/options").then(data => {
+      meta = data;
+      document.getElementById("skinTypeOptions").innerHTML = data.skin_types.map(o => `
+        <button class="option-card" type="button" data-id="${o.id}" aria-pressed="false">
+          <span><span class="opt-name">${o.label}</span><span class="opt-sub">${o.hint}</span></span>
+          <span class="tick" aria-hidden="true">✓</span>
+        </button>`).join("");
+
+      document.getElementById("concernOptions").innerHTML = data.concerns.map(o => `
+        <button class="option-card" type="button" data-id="${o.id}" aria-pressed="false">
+          <span class="opt-name">${o.label}</span>
+          <span class="tick" aria-hidden="true">✓</span>
+        </button>`).join("");
+
+      document.querySelectorAll("#skinTypeOptions .option-card").forEach(el => {
+        const selected = state.skin_types.includes(el.dataset.id);
+        el.classList.toggle("selected", selected);
+        el.setAttribute("aria-pressed", String(selected));
+        el.onclick = () => toggle("skin_types", el.dataset.id, el);
+      });
+      document.querySelectorAll("#concernOptions .option-card").forEach(el => {
+        const selected = state.concerns.includes(el.dataset.id);
+        el.classList.toggle("selected", selected);
+        el.setAttribute("aria-pressed", String(selected));
+        el.onclick = () => toggle("concerns", el.dataset.id, el);
+      });
+
+      updateFooter();
+    }).catch(err => {
+      document.querySelector(".quiz-shell").innerHTML =
+        `<p class="error-text">Не удалось загрузить квиз: ${err.message}. Backend запущен?</p>`;
+    });
+  </script>
+</body>
+</html>

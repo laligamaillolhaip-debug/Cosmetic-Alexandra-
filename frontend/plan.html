@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ядро — план ухода</title>
+<link rel="stylesheet" href="css/style.css?v=b8abaf365a">
+<link rel="stylesheet" href="css/plan.css?v=c6df80b1c2">
+</head>
+<body class="plan-page">
+  <div id="topbar" class="topbar"></div>
+
+  <main class="container">
+    <header class="plan-heading">
+      <div>
+        <h1>План ухода</h1>
+        <p id="planOrigin" class="plan-origin"></p>
+      </div>
+      <button class="plan-button" id="generatePlan" type="button" aria-controls="aiDraft">Подобрать уход с ИИ</button>
+    </header>
+
+    <section class="plan-budget" aria-label="Стоимость и бюджет">
+      <div>
+        <p class="plan-budget-label">Стоимость набора</p>
+        <div class="plan-budget-figures">
+          <strong id="spentVal">—</strong>
+          <span id="budgetOf"></span>
+        </div>
+      </div>
+      <p class="budget-left" id="budgetLeft"></p>
+      <progress id="budgetMeter" value="0" max="1" aria-label="Доля использованного бюджета"></progress>
+      <p class="plan-budget-note">Средство в двух блоках учитывается один раз.</p>
+    </section>
+
+    <div id="plannerStatus" class="planner-status" role="status" aria-live="polite"></div>
+    <section id="aiDraft" class="ai-draft" aria-labelledby="composerTitle" hidden>
+      <header class="draft-heading">
+        <h2 id="composerTitle">Предложение по уходу</h2>
+        <p id="draftPrice" class="draft-price"></p>
+      </header>
+      <p id="draftSummary"></p>
+      <div class="draft-routines" id="draftRoutines"></div>
+      <div class="draft-actions">
+        <button class="plan-button" id="applyDraft" type="button">Применить новый план</button>
+        <button class="plan-button plan-button-secondary" id="dismissDraft" type="button">Оставить текущий</button>
+      </div>
+      <p class="plan-note">Косметический подбор не заменяет консультацию дерматолога.</p>
+    </section>
+
+    <nav class="plan-jumps" aria-label="Перейти к блоку ухода">
+      <a href="#routine-morning">Утро</a>
+      <a href="#routine-evening">Вечер</a>
+      <a href="#favorites">Избранное</a>
+    </nav>
+
+    <div class="plan-layout">
+      <div id="planBody"><p class="loading" role="status">Загружаем уход…</p></div>
+      <p id="planSummary" class="plan-summary" hidden></p>
+
+      <aside class="fav-panel" id="favorites" aria-labelledby="favTitle">
+        <div class="fav-panel-head">
+          <h2 id="favTitle">Избранное</h2>
+          <span class="fav-count" id="favCount"></span>
+        </div>
+        <div class="favorite-target" id="favoriteTarget" hidden>
+          <span id="favoriteTargetLabel">Куда добавить средство</span>
+          <div class="segmented" id="todTabs" role="group" aria-labelledby="favoriteTargetLabel"></div>
+        </div>
+        <div class="fav-list" id="favList"></div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="js/api.js?v=84fc2696c2"></script>
+  <script src="js/dnd.js"></script>
+  <script src="js/plan.js?v=57fea442f1"></script>
+</body>
+</html>
